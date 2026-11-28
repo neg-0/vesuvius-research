@@ -513,3 +513,9 @@ def test_a_row_cut_off_mid_write_is_redone_not_counted_or_glued_to_the_next(tmp_
     assert runs.resume_tsv(tsv, H) == {0, 1} and open(tsv).read() == H + ok(0) + "1\t1\t2\tno_sheet\n"
     open(tsv, "a").write(ok(2)); assert [r["id"] for r in runs.scores(str(d))] == ["0", "1", "2"]   # the redo lands on its own line
     assert runs.resume_tsv(tsv, H) == {0, 1, 2}                                     # a whole file is left as it is
+
+
+def test_live_demo_page_is_the_current_viewer():
+    # demo/ is the public Pages demo; its page must be viewer/index.html as build_viewer.py copies it, or the demo
+    # quietly lags the viewer (it had lost the full-size links, atlas pages and arrow-key browsing).
+    assert open(os.path.join(HERE, "demo", "index.html")).read() == open(os.path.join(HERE, "viewer", "index.html")).read()
