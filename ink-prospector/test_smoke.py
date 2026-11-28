@@ -85,3 +85,22 @@ def test_version_is_the_newest_release_plus_dev_for_later_changes(tmp_path):
         if f.endswith(".py"): shutil.copy(os.path.join(here, f), d)
     out = subprocess.run([sys.executable, os.path.join(d, "prospect.py"), "--version"], capture_output=True, text=True)
     assert out.returncode == 0 and "version unknown" in out.stdout
+
+
+def test_textscore_cli_reads_a_one_shard_scan_and_refuses_a_typo(tmp_path):
+    # The CLI used to walk only shard-*/ folders, so a one-shard scan (or a score_tifxyz folder) printed nothing.
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i, (fa, fb) in enumerate([(blobs([(64, 64), (192, 192)]), blank()), (blank(), blobs([(64, 64), (64, 192), (192, 64), (192, 192)]))]):
+        save(str(d / f"p{i:04d}_a.png"), fa); save(str(d / f"p{i:04d}_b.png"), fb)
+        rows.append(f"{i}\t{10 + i}\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows) + "2\t1\t2")                    # and a row cut off mid-write
+    here = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, os.path.join(here, "textscore.py"), str(d), "8.64", "5", str(tmp_path / "s.png")], capture_output=True, text=True)
+    L = r.stdout.splitlines(); assert r.returncode == 0 and len(L) == 2, r.stdout + r.stderr
+    assert L[0].split()[2:6] == ["scan", "p1", "side", "b"] and L[1].split()[3:6] == ["p0", "side", "a"]   # more ink first, right face
+    assert L[0].split()[-3:] == ["11", "20", "30"] and Image.open(tmp_path / "s.png").size == (6 * 256, 256)
+    r = subprocess.run([sys.executable, os.path.join(here, "textscore.py"), str(tmp_path / "nope"), "8.64"], capture_output=True, text=True)
+    assert r.returncode != 0 and "not a scan run" in r.stderr

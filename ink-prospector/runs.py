@@ -109,7 +109,7 @@ def patches(paths, um=None, min_area=0.0):
             if r["status"] != "ok" or r["id"] in seen or not os.path.exists(base + "_a.png") or r["frac_a"] == r["frac_b"]: continue
             seen.add(r["id"]); s, ta, tb = _score(base, u)
             rows.append(dict(id=f"{tag}-{int(r['id'])}", dir=d, base=base, um=u, seed=[int(float(r[k])) for k in ("seed_z", "seed_y", "seed_x")],
-                             tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b",
+                             tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
                              src=src.get(r["id"], "")))
     return sorted((r for r in rows if r["area"] >= min_area), key=lambda r: -r["ts"])
 def letters(p, faces=None):

@@ -7,6 +7,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- `textscore.py <run> <um>` reads through the same patch reader as `rank`, so it lists one-shard scans and score_tifxyz
+  folders (it used to print nothing for them), skips cut-off rows and stops with an error on a mistyped folder.
 - `prospect.py status` estimates the time left for each unfinished folder from its own pace so far ("about 6.0 h
   left at this folder's pace"). It counts a scan's seeds with the same `runs.lattice` that scan.py walks.
 - Viewer: Up/Down arrow keys step through the patch list (the selected patch's maps follow). The live demo page is
