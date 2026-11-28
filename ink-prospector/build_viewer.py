@@ -1,4 +1,4 @@
-"""Build the viewer page for scan folders: <out>/index.html, data.json, atlas.jpg.
+"""Build the viewer page for scan folders: <out>/index.html, data.json, atlas.jpg (and atlas-1.jpg, ... for big runs).
 
 usage: build_viewer.py <out> <title> <scan_or_run_dir> [...] [--known x.tif y.tif z.tif r0 r1 c0 c1 label] [--full N] [--min-area CM2]
 --known marks a surface with known text (tifxyz grid, optional row/col window) and tags patches lying on it.
@@ -9,6 +9,7 @@ panel links them; the atlas only holds 256 px thumbnails.
 import sys, os, json, shutil, numpy as np
 from PIL import Image
 import runs
+ATLAS_ROWS = 255                                                          # rows of 256 px per atlas page: JPEG stops at 65500 px
 def main(argv):
     out, title = argv[0], argv[1]; rest = argv[2:]; known = None
     full = 50
@@ -26,10 +27,11 @@ def main(argv):
         r0, r1, c0, c1 = [int(v) for v in known[3:7]]; sub = W[r0:r1, c0:c1]; klabel = " ".join(known[7:]) or "known text"
         up = np.stack([ndi.zoom(sub[..., i], 4, order=1) for i in range(3)], -1).reshape(-1, 3); up = up[(up > 0).all(1)]
         tree = cKDTree(up); kp = up[::max(1, len(up) // 900)].astype(int).reshape(-1).tolist()
-    C = 6; atlas = Image.new("L", (C * 512, ((len(P) + C - 1) // C) * 256)); pats = []
+    C = 6; nr = (len(P) + C - 1) // C; R = ATLAS_ROWS; pats = []
+    pages = [Image.new("L", (C * 512, min(R, nr - q * R) * 256)) for q in range((nr + R - 1) // R)]
     for i, p in enumerate(P):
         g = np.load(p["base"] + ".npz"); G, ok = g["P"], g["ok"]
-        for k, s in enumerate("ab"): atlas.paste(Image.open(f"{p['base']}_{s}.png").convert("L").resize((256, 256)), ((i % C) * 512 + k * 256, (i // C) * 256))
+        for k, s in enumerate("ab"): pages[i // C // R].paste(Image.open(f"{p['base']}_{s}.png").convert("L").resize((256, 256)), ((i % C) * 512 + k * 256, (i // C % R) * 256))
         on = 0.0
         if tree is not None: d, _ = tree.query(G[ok][::5], distance_upper_bound=6); on = float(np.isfinite(d).mean())
         fl = []
@@ -39,8 +41,8 @@ def main(argv):
         pats.append(dict(full=fl, id=p["id"], seed=p["seed"], c=[int(v) for v in G[ok].mean(0)], n=[round(float(v), 2) for v in g["n0"]], tr=round(p["tracked"], 2),
                          area=round(p["area"], 2), fa=round(p["fa"], 3), fb=round(p["fb"], 3), ts=round(p["ts"], 4), side=p["side"], known=round(on, 2), src=p.get("src", ""),
                          pts=[int(v) for v in G[::16, ::16][ok[::16, ::16]].reshape(-1)]))
-    atlas.save(os.path.join(out, "atlas.jpg"), quality=75)
-    json.dump(dict(title=title, um=P[0]["um"], patches=pats, known=kp, known_label=klabel), open(os.path.join(out, "data.json"), "w"), separators=(",", ":"))
+    for q, pg in enumerate(pages): pg.save(os.path.join(out, "atlas.jpg" if q == 0 else f"atlas-{q}.jpg"), quality=75)
+    json.dump(dict(title=title, um=P[0]["um"], patches=pats, known=kp, known_label=klabel, atlas_rows=R), open(os.path.join(out, "data.json"), "w"), separators=(",", ":"))
     shutil.copy(os.path.join(os.path.dirname(os.path.abspath(__file__)), "viewer", "index.html"), os.path.join(out, "index.html"))
     print(f"viewer: {len(pats)} patches, {sum(p['area'] for p in pats):.1f} cm2 -> {out}/index.html (serve the folder: python -m http.server -d {out})")
 if __name__ == "__main__": main(sys.argv[1:])
