@@ -32,6 +32,20 @@ def scan_dirs(paths):
 def not_runs(paths):
     """The paths with no scores.tsv in them or in a shard-*/ below, such as a mistyped run folder."""
     return [p for p in paths if not scan_dirs([p])]
+def scores(d):
+    """The whole rows of a folder's scores.tsv as dicts. A last row cut off mid-write (no newline yet) is left out, so a
+    job killed while writing it counts that patch as not done, as scan.py's resume does."""
+    L = open(os.path.join(d, "scores.tsv")).read().splitlines(True)
+    return list(csv.DictReader(L[:1] + [l for l in L[1:] if l.endswith("\n")], delimiter="\t"))
+def resume_tsv(tsv, header):
+    """Open a scores.tsv for resuming: make it with the header if it is missing, drop a last row cut off mid-write (a
+    killed or preempted job leaves one with no newline, and the next row would be appended onto it), and return the
+    ids of the rows that are whole. Only a cut-off row is dropped, so that patch is simply run again."""
+    if not os.path.exists(tsv): open(tsv, "w").write(header)
+    L = open(tsv).read().splitlines(True); keep = L[:1] + [l for l in L[1:] if l.endswith("\n") and l.split("\t")[0].isdigit()]
+    if keep != L:
+        open(tsv + ".tmp", "w").writelines(keep); os.replace(tsv + ".tmp", tsv)
+    return {int(l.split("\t")[0]) for l in keep[1:]}
 def candidates(paths):
     """The whole-scroll candidate rule (judge_whole.py, sheet_whole.py): an ok patch with at least 2% confident one-sided
     ink (stroke_a / stroke_b) and the other face under a third of that. Reads a run folder's shard-*/ or, for a one-shard
@@ -39,7 +53,7 @@ def candidates(paths):
     import collections
     st, C = collections.Counter(), []
     for d in scan_dirs(paths):
-        for r in csv.DictReader(open(os.path.join(d, "scores.tsv")), delimiter="\t"):
+        for r in scores(d):
             st[r["status"]] += 1
             if r["status"] != "ok": continue
             a, b = float(r["stroke_a"]), float(r["stroke_b"]); hi, lo = max(a, b), min(a, b)
@@ -86,7 +100,7 @@ def patches(paths, um=None, min_area=0.0):
         if os.path.exists(os.path.join(d, "surfaces.tsv")):
             for r in csv.DictReader(open(os.path.join(d, "surfaces.tsv")), delimiter="\t"):
                 src[r["id"]] = f"{os.path.basename(r['tifxyz'].rstrip('/'))} rows {r['r0']}-{r['r1']} cols {r['c0']}-{r['c1']}"
-        for r in csv.DictReader(open(os.path.join(d, "scores.tsv")), delimiter="\t"):
+        for r in scores(d):
             base = os.path.join(d, f"p{int(r['id']):04d}")
             if r["status"] != "ok" or r["id"] in seen or not os.path.exists(base + "_a.png") or r["frac_a"] == r["frac_b"]: continue
             seen.add(r["id"]); s, ta, tb = _score(base, u)
@@ -122,7 +136,7 @@ def status(paths):
             b = os.path.basename(d.rstrip("/")); sh = b.startswith("shard-") and b[6:].isdigit()
             sn = int(m.get("shards") or (0 if sh else 1)); si = int(b[6:]) if sh else 0
             if not 0 <= si < sn: n, si, sn = None, 0, 1                    # older run.json without a shard count
-        T = list(csv.DictReader(open(os.path.join(d, "scores.tsv")), delimiter="\t")); ids = {int(r["id"]) for r in T}
+        T = scores(d); ids = {int(r["id"]) for r in T}
         kinds = {}
         for r in T: k = (r.get("status") or "?").strip(); kinds[k] = kinds.get(k, 0) + 1     # ok / noct / small / no_sheet ...
         want = {i for i in range(n) if i % sn == si} if n is not None else None

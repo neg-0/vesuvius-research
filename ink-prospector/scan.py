@@ -31,9 +31,7 @@ mine = [i for i in range(len(lat)) if i % sn == si]
 log(f"{len(lat)} lattice seeds, {len(mine)} in shard {a.shard}")
 covered = []; tree = None
 tsv = os.path.join(a.out, "scores.tsv")
-if not os.path.exists(tsv):
-    open(tsv, "w").write("id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n")
-done = {int(l.split("\t")[0]) for l in open(tsv).read().splitlines()[1:]}
+done = runs.resume_tsv(tsv, "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n")
 for i in sorted(done):
     f = os.path.join(a.out, f"p{i:04d}.npz")
     if os.path.exists(f):

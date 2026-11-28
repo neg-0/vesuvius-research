@@ -7,6 +7,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- A scan killed while writing a scores.tsv row no longer loses that patch or glues the next row onto it: `scan.py`
+  drops the cut-off row on resume and runs the patch again, and `rank`, `status`, `judge_whole.py` and the viewer skip it.
 - build_viewer.py splits the thumbnail atlas into pages (atlas.jpg, atlas-1.jpg, ...) of 255 rows, so runs with more
   than about 1530 patches no longer fail to save past JPEG's 65500 px limit. Small runs still get one atlas.jpg.
 - `stitch` finds candidate patch pairs with a KD-tree instead of testing every pair: 3,000 patches 8.6 s -> 22 ms for that step, identical sheets.
