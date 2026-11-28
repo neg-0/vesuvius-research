@@ -7,6 +7,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- Viewer: Up/Down arrow keys step through the patch list (the selected patch's maps follow). The live demo page is
+  brought up to the current viewer and a test keeps the two identical.
 - A scan killed while writing a scores.tsv row no longer loses that patch or glues the next row onto it: `scan.py`
   drops the cut-off row on resume and runs the patch again, and `rank`, `status`, `judge_whole.py` and the viewer skip it.
 - build_viewer.py splits the thumbnail atlas into pages (atlas.jpg, atlas-1.jpg, ...) of 255 rows, so runs with more
