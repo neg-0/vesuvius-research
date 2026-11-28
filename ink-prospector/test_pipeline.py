@@ -498,3 +498,18 @@ def test_viewer_atlas_splits_into_pages_under_the_jpeg_limit(tmp_path, monkeypat
     for i in range(13):                                                          # the tile the page code reads is patch i's
         a = A[i // 6 // 2]; y, x = (i // 6 % 2) * 256, (i % 6) * 512
         for k in (0, 1): assert abs(float(a[y + 64:y + 192, x + k * 256 + 64:x + k * 256 + 192].mean()) - (10 * i + 5 * k)) < 2
+
+
+def test_a_row_cut_off_mid_write_is_redone_not_counted_or_glued_to_the_next(tmp_path):
+    import runs
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    ok = lambda i: "\t".join([str(i), "1", "2", "3", "ok"] + ["0.5000"] * 9) + "\n"
+    d = tmp_path / "run"; d.mkdir(); tsv = str(d / "scores.tsv")
+    assert runs.resume_tsv(tsv, H) == set() and open(tsv).read() == H              # a new run gets the header
+    open(tsv, "w").write(H + ok(0) + "1\t1\t2\tno_sheet\n" + ok(2)[:20])           # job killed while writing row 2
+    assert {r["id"] for r in runs.scores(str(d))} == {"0", "1"}                     # readers skip the cut row
+    json.dump(dict(box=[0, 300, 0, 100, 0, 100], spacing=100), open(d / "run.json", "w"))
+    R, _ = runs.status([str(d)]); assert R[0]["missing"] == [2]                     # status: patch 2 not done
+    assert runs.resume_tsv(tsv, H) == {0, 1} and open(tsv).read() == H + ok(0) + "1\t1\t2\tno_sheet\n"
+    open(tsv, "a").write(ok(2)); assert [r["id"] for r in runs.scores(str(d))] == ["0", "1", "2"]   # the redo lands on its own line
+    assert runs.resume_tsv(tsv, H) == {0, 1, 2}                                     # a whole file is left as it is
