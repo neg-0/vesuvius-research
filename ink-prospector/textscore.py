@@ -50,19 +50,15 @@ def lineness(img, um_px):
     lo, hi = int(2500 / um_px), int(9000 / um_px); lag = lo + int(ac[lo:hi].argmax()) if len(ac) > hi else 0
     return dict(ratio=round(float(v[k] / max(np.median(v), 1e-9)), 2), angle=int(s[k][1]), spacing_mm=round(lag * um_px / 1000, 1))
 if __name__ == "__main__":
-    import sys, glob, csv, os
-    run, um = sys.argv[1], float(sys.argv[2]); rows = []
-    for sh in sorted(glob.glob(run + "/shard-*")):
-        seen = set()
-        for r in csv.DictReader(open(sh + "/scores.tsv"), delimiter="\t"):
-            p = f"{sh}/p{int(r['id']):04d}"
-            if r["status"] != "ok" or r["id"] in seen or not os.path.exists(p + "_a.png") or r["frac_a"] == r["frac_b"]: continue
-            seen.add(r["id"]); d, ta, tb = score(p + "_a.png", p + "_b.png", um)
-            rows.append((abs(d), os.path.basename(sh), int(r["id"]), "a" if d > 0 else "b", ta, tb, r["seed_z"], r["seed_y"], r["seed_x"]))
-    rows.sort(reverse=True)
-    for i, r in enumerate(rows[:int(sys.argv[3]) if len(sys.argv) > 3 else 20]): print(i + 1, "%.4f %s p%d side %s  a %.4f b %.4f  seed %s %s %s" % r)
-    if len(sys.argv) > 4:
-        n = int(sys.argv[3]); tiles = [np.asarray(Image.open(f"{run}/{r[1]}/p{r[2]:04d}_{r[3]}.png").resize((256, 256))) for r in rows[:n]]
-        c = 6; g = np.zeros(((n + c - 1) // c * 256, c * 256), np.uint8)
-        for i, t in enumerate(tiles): g[i // c * 256:i // c * 256 + 256, i % c * 256:i % c * 256 + 256] = t
+    # textscore.py <run> <um> [n] [sheet.png]: the n best patches (default 20) with both faces' scores. Reads through
+    # runs.patches, as `prospect.py rank` does, so it takes one-shard scans, score_tifxyz folders and cut-off rows alike.
+    import sys, os
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import runs
+    run, um = sys.argv[1].rstrip("/"), float(sys.argv[2]); n = int(sys.argv[3]) if len(sys.argv) > 3 else 20
+    if runs.not_runs([run]): sys.exit(f"no scores.tsv in {run} or its shard-*/ folders: not a scan run")
+    P = runs.patches([run], um=um)[:n]
+    for i, p in enumerate(P): print(i + 1, "%.4f %s p%d side %s  a %.4f b %.4f  seed %s %s %s" % (p["ts"], os.path.basename(p["dir"]), int(p["base"][-4:]), p["side"], p["ta"], p["tb"], *p["seed"]))
+    if len(sys.argv) > 4 and P:
+        c = 6; g = np.zeros(((len(P) + c - 1) // c * 256, c * 256), np.uint8)
+        for i, p in enumerate(P): g[i // c * 256:i // c * 256 + 256, i % c * 256:i % c * 256 + 256] = np.asarray(Image.open(f"{p['base']}_{p['side']}.png").convert("L").resize((256, 256)))
         Image.fromarray(g).save(sys.argv[4])
