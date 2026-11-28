@@ -519,3 +519,22 @@ def test_live_demo_page_is_the_current_viewer():
     # demo/ is the public Pages demo; its page must be viewer/index.html as build_viewer.py copies it, or the demo
     # quietly lags the viewer (it had lost the full-size links, atlas pages and arrow-key browsing).
     assert open(os.path.join(HERE, "demo", "index.html")).read() == open(os.path.join(HERE, "viewer", "index.html")).read()
+
+
+def test_status_estimates_time_left_from_the_folder_pace(tmp_path):
+    import runs
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    ok = lambda i, s: "\t".join([str(i), "1", "2", "3", "ok"] + ["0.5000"] * 8 + [f"{s:.4f}"]) + "\n"
+    d = tmp_path / "run"; d.mkdir()
+    json.dump(dict(box=[0, 500, 0, 100, 0, 100], spacing=100), open(d / "run.json", "w"))   # 5 seeds
+    open(d / "scores.tsv", "w").write(H + ok(0, 100) + "1\t1\t2\t3\tno_sheet\n" + ok(2, 200))  # 300 s over 3 rows
+    R, _ = runs.status([str(d)]); r = R[0]
+    assert (r["done"], r["expected"], r["missing"], r["secs"]) == (3, 5, [3, 4], 300.0) and abs(r["left_s"] - 200.0) < 1e-9
+    open(d / "scores.tsv", "a").write(ok(3, 50) + ok(4, 50)); assert runs.status([str(d)])[0][0]["left_s"] is None   # complete
+    out = subprocess.run([sys.executable, os.path.join(HERE, "prospect.py"), "status", str(d)], capture_output=True, text=True)
+    assert "complete" in out.stdout and "left" not in out.stdout
+    open(d / "scores.tsv", "w").write(H + ok(0, 7200) + ok(1, 7200))                         # 2 h a patch, 3 to go
+    out = subprocess.run([sys.executable, os.path.join(HERE, "prospect.py"), "status", str(d)], capture_output=True, text=True)
+    assert "about 6.0 h left" in out.stdout, out.stdout
+    json.dump(dict(box=[0, 10, 0, 100, 0, 100], spacing=100), open(d / "run.json", "w"))    # a box scan.py refuses
+    r = runs.status([str(d)])[0][0]; assert r["expected"] is None and r["left_s"] is None

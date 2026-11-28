@@ -1,5 +1,5 @@
 """Read the patches of one or more scan folders (a folder with scores.tsv, or a run folder holding shard-*/)."""
-import csv, glob, json, os
+import csv, glob, json, math, os
 import textscore
 
 
@@ -24,6 +24,10 @@ def lattice(box, spacing):
         if not r: raise SystemExit(f"--box {name} {lo}..{hi} is narrower than half of --spacing {spacing}: no seeds; widen the box or lower --spacing")
         axes.append(r)
     return axes
+def _num(v):
+    """A scores.tsv number, or 0 for an empty or missing field (rows that stop early, such as no_sheet, have no secs)."""
+    try: return float(v)
+    except (TypeError, ValueError): return 0.0
 def scan_dirs(paths):
     out = []
     for p in paths:
@@ -131,8 +135,8 @@ def status(paths):
     for d in scan_dirs(paths):
         m = meta(d); n = m.get("jobs"); si, sn = (int(v) for v in str(m.get("shard") or "0/1").split("/"))
         if n is None and m.get("box") and m.get("spacing"):                  # a prospect.py scan run
-            z0, z1, y0, y1, x0, x1 = m["box"]; S = int(m["spacing"])
-            n = len(range(z0 + S // 2, z1, S)) * len(range(y0 + S // 2, y1, S)) * len(range(x0 + S // 2, x1, S))
+            try: n = math.prod(len(r) for r in lattice(m["box"], int(m["spacing"])))   # the seeds scan.py walks
+            except SystemExit: n = None                                      # a box scan.py would refuse: count unknown
             b = os.path.basename(d.rstrip("/")); sh = b.startswith("shard-") and b[6:].isdigit()
             sn = int(m.get("shards") or (0 if sh else 1)); si = int(b[6:]) if sh else 0
             if not 0 <= si < sn: n, si, sn = None, 0, 1                    # older run.json without a shard count
@@ -140,8 +144,10 @@ def status(paths):
         kinds = {}
         for r in T: k = (r.get("status") or "?").strip(); kinds[k] = kinds.get(k, 0) + 1     # ok / noct / small / no_sheet ...
         want = {i for i in range(n) if i % sn == si} if n is not None else None
+        secs = sum(_num(r.get("secs")) for r in T); miss = None if want is None else sorted(want - ids)
         rows.append(dict(dir=d, done=len(ids & want) if want is not None else len(ids), expected=None if want is None else len(want),
-                         missing=None if want is None else sorted(want - ids), shard=f"{si}/{sn}", kinds=dict(sorted(kinds.items(), key=lambda t: -t[1]))))
+                         missing=miss, shard=f"{si}/{sn}", kinds=dict(sorted(kinds.items(), key=lambda t: -t[1])), secs=secs,
+                         left_s=secs / len(T) * len(miss) if miss and T and secs > 0 else None))   # this folder's pace so far
         if n is not None:
             k = json.dumps([m.get("surfaces"), m.get("crop"), m.get("tile"), m.get("box"), m.get("spacing"), n, sn]); s = sets.setdefault(k, dict(jobs=n, n=sn, ids=set(), shards=set(), dirs=[]))
             s["ids"] |= ids; s["shards"].add(si); s["dirs"].append(d)
