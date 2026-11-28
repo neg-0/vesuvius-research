@@ -74,9 +74,10 @@ def main():
     if a.cmd == "status":
         sys.path.insert(0, HERE); import runs
         check_runs(runs, [ab(r) for r in a.run])
+        hms = lambda t: f"{t / 3600:.1f} h" if t >= 3600 else f"{t / 60:.0f} min"
         rows, groups = runs.status([ab(r) for r in a.run]); short = lambda m: ", ".join(map(str, m[:10])) + (" ..." if len(m) > 10 else "")
         for r in rows:
-            print(f"{r['dir']}: {r['done']}" + (f" of {r['expected']} done" + (f", missing {short(r['missing'])}" if r["missing"] else ", complete") if r["expected"] is not None else " scored (no job count in run.json)")
+            print(f"{r['dir']}: {r['done']}" + (f" of {r['expected']} done" + (f", missing {short(r['missing'])}" + (f", about {hms(r['left_s'])} left at this folder's pace" if r.get("left_s") else "") if r["missing"] else ", complete") if r["expected"] is not None else " scored (no job count in run.json)")
                   + (" [" + ", ".join(f"{k} {v}" for k, v in r["kinds"].items()) + "]" if r["kinds"] else ""))
         for g in groups:
             gone = sorted(set(range(g["shards"])) - set(g["have"]))
