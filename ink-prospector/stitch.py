@@ -28,11 +28,9 @@ def link(a, b):
     M, *_ = np.linalg.lstsq(src[good], dst[good], rcond=None); res = np.median(np.linalg.norm(src[good] @ M - dst[good], axis=1))
     return (M.T, int(hit.sum())) if res < 2.0 and abs(abs(np.linalg.det(M[:2])) - 1) < 0.25 else None   # M.T: 2x3
 edges = {}
-for x in range(len(P)):
-    for y in range(x + 1, len(P)):
-        if np.linalg.norm(P[x]["c"] - P[y]["c"]) > 1.5 * P[x]["P"].shape[0] * 4: continue
-        l = link(P[x], P[y])
-        if l: edges.setdefault(x, {})[y] = l[0]; A = np.vstack([l[0], [0, 0, 1]]); edges.setdefault(y, {})[x] = np.linalg.inv(A)[:2]
+for x, y in runs.near_pairs([p["c"] for p in P], [1.5 * p["P"].shape[0] * 4 for p in P]):
+    l = link(P[x], P[y])
+    if l: edges.setdefault(x, {})[y] = l[0]; A = np.vstack([l[0], [0, 0, 1]]); edges.setdefault(y, {})[x] = np.linalg.inv(A)[:2]
 seen = set(); sheets = []
 for root in range(min(top, len(P))):
     if root in seen or root not in edges: continue
