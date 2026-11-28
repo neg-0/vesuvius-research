@@ -479,3 +479,22 @@ def test_near_pairs_match_the_double_loop_stitch_used():
     brute = [(x, y) for x in range(len(C)) for y in range(x + 1, len(C)) if not np.linalg.norm(C[x] - C[y]) > R[x]]
     assert runs.near_pairs(C, R) == brute and len(brute) > 100
     assert runs.near_pairs(C[:1], R[:1]) == [] and runs.near_pairs([], []) == []
+
+
+def test_viewer_atlas_splits_into_pages_under_the_jpeg_limit(tmp_path, monkeypatch):
+    import runs, build_viewer
+    from PIL import Image
+    P = []
+    for i in range(13):                                                          # 13 patches: 3 rows of 6
+        b = str(tmp_path / f"p{i}"); ok = np.ones((4, 4), bool)
+        np.savez(b + ".npz", P=np.full((4, 4, 3), 10.0 * i), ok=ok, n0=np.array([1.0, 0, 0]))
+        for k, s in enumerate("ab"): Image.new("L", (64, 64), 10 * i + 5 * k).save(f"{b}_{s}.png")
+        P.append(dict(base=b, id=f"p{i}", seed=[0, 0, 0], tracked=1.0, area=1.0, fa=0.1, fb=0.1, ts=0.01, side="a", um=7.91))
+    monkeypatch.setattr(runs, "patches", lambda d, min_area=0: P); monkeypatch.setattr(build_viewer, "ATLAS_ROWS", 2)
+    build_viewer.main([str(tmp_path / "v"), "t", "x", "--full", "0"])
+    D = json.load(open(tmp_path / "v" / "data.json")); assert D["atlas_rows"] == 2 and len(D["patches"]) == 13
+    A = [np.asarray(Image.open(tmp_path / "v" / f)) for f in ("atlas.jpg", "atlas-1.jpg")]
+    assert [a.shape for a in A] == [(512, 3072), (256, 3072)] and not (tmp_path / "v" / "atlas-2.jpg").exists()
+    for i in range(13):                                                          # the tile the page code reads is patch i's
+        a = A[i // 6 // 2]; y, x = (i // 6 % 2) * 256, (i % 6) * 512
+        for k in (0, 1): assert abs(float(a[y + 64:y + 192, x + k * 256 + 64:x + k * 256 + 192].mean()) - (10 * i + 5 * k)) < 2
