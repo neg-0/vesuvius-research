@@ -47,6 +47,15 @@ def candidates(paths):
                 C.append(dict(hi=hi, lo=lo, side="a" if a >= b else "b", dir=d, id=int(r["id"]), seed=(r["seed_z"], r["seed_y"], r["seed_x"]), area=float(r["area_cm2"])))
     C.sort(key=lambda c: (c["hi"], c["lo"], os.path.basename(c["dir"]), c["id"]), reverse=True)
     return st, C
+def near_pairs(centres, radii):
+    """The pairs x < y, in the order of a double loop over x then y, with |centre x - centre y| <= radii[x]: the
+    patches stitch.py tries to link. A KD-tree finds them without testing all n^2 / 2 pairs of a large run."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    if len(centres) < 2: return []
+    C, R = np.asarray(centres, float), np.asarray(radii, float)
+    cand = cKDTree(C).query_pairs(float(R.max()) * (1 + 1e-9) + 1e-6, output_type="ndarray")   # a superset, checked below
+    return sorted((int(x), int(y)) for x, y in cand if np.linalg.norm(C[x] - C[y]) <= R[x])
 def meta(d):
     for f in (os.path.join(d, "run.json"), os.path.join(os.path.dirname(d.rstrip("/")), "run.json")):
         if os.path.exists(f): return json.load(open(f))

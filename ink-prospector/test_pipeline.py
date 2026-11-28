@@ -472,3 +472,10 @@ def test_bad_box_or_spacing_exits_before_any_file_is_written(tmp_path):
                             "--out", str(out)], capture_output=True, text=True, cwd=str(tmp_path))
         assert r.returncode != 0 and "narrower than half of --spacing 250" in r.stderr, r.stderr
         assert sorted(os.listdir(out)) == ["run.json"] and (out / "run.json").read_text() == '{"keep": 1}'
+
+
+def test_near_pairs_match_the_double_loop_stitch_used():
+    rng = np.random.default_rng(3); C = rng.uniform(0, 4000, (400, 3)); R = rng.choice([500.0, 800.0, 1500.0], 400)
+    brute = [(x, y) for x in range(len(C)) for y in range(x + 1, len(C)) if not np.linalg.norm(C[x] - C[y]) > R[x]]
+    assert runs.near_pairs(C, R) == brute and len(brute) > 100
+    assert runs.near_pairs(C[:1], R[:1]) == [] and runs.near_pairs([], []) == []
