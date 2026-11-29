@@ -108,10 +108,16 @@ def main(argv=None):
     a = ap.parse_args(argv)
     import runs; si, sn = runs.shard(a.shard)                             # bad options exit before --out is touched
     if a.limit is not None and a.limit < 1: sys.exit(f"--limit {a.limit}: need at least 1")
+    if a.crop and not (0 <= a.crop[0] < a.crop[1] and 0 <= a.crop[2] < a.crop[3]):
+        sys.exit(f"--crop {' '.join(map(str, a.crop))}: give r0 r1 c0 c1 with 0 <= r0 < r1 and 0 <= c0 < c1")
+    if a.tile is not None and a.tile < 2: sys.exit(f"--tile {a.tile}: need at least 2 nodes a side")
+    if a.scroll:
+        reg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scrolls.json")))
+        if a.scroll not in reg: sys.exit(f"unknown scroll {a.scroll!r}: name one from scrolls.json ({', '.join(sorted(reg))}) or pass --ct")
     gone = [os.path.join(p, f) for p in a.surfaces for f in ("x.tif", "y.tif", "z.tif", "meta.json") if not os.path.isfile(os.path.join(p, f))]
     if gone: sys.exit(f"not a tifxyz folder: {gone[0]} is missing" + (f" (and {len(gone) - 1} more)" if len(gone) > 1 else ""))
     if a.scroll:
-        reg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scrolls.json")))[a.scroll]
+        reg = reg[a.scroll]
         a.ct = a.ct or reg["ct"]; a.um = a.um or reg.get("um")
     if not a.ct: sys.exit("name a --scroll from scrolls.json or pass --ct")
     um = a.um or 8.64; os.makedirs(a.out, exist_ok=True); t0 = time.time()
