@@ -225,6 +225,16 @@ def test_vc_export_and_run_ids(tmp_path):
     assert json.load(open(out / "paths" / "prospector_runA-s0-1" / "meta.json"))["scale"] == [0.05, 0.05]
 
 
+def test_vc_export_within_hands_over_only_the_spot(tmp_path):
+    for run, z0 in (("runA", 500), ("runB", 700)):
+        _fake_run(str(tmp_path / run / "shard-0"), 1, z0, [(64, 64), (64, 192), (192, 64), (192, 192)])
+    out = tmp_path / "vc"; R = [str(tmp_path / "runA"), str(tmp_path / "runB")]
+    subprocess.check_call([sys.executable, os.path.join(HERE, "vc_export.py"), str(out), *R, "--m7", "S/m7.zarr", "--within", "600", "800", "0", "5000", "0", "5000"])
+    assert sorted(os.listdir(out / "paths")) == ["prospector_runB-s0-1"]
+    assert [p["p"][2] for p in json.load(open(out / "prospector_hits.json"))["collections"]["1"]["points"].values()] == [700.0]
+    r = subprocess.run([sys.executable, os.path.join(HERE, "vc_export.py"), str(tmp_path / "vc2"), *R, "--within", "0", "100", "0", "5000", "0", "5000"], capture_output=True, text=True)
+    assert r.returncode != 0 and "with seeds in the --within box" in r.stderr
+
 def test_score_tifxyz_tiles_cover_a_sheet_once(tmp_path):
     # Tiles share an edge row/column, so their densified patches abut: together they cover the sheet exactly once.
     import score_tifxyz
