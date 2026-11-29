@@ -38,6 +38,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 - `--apart` of 0, below 0 or nan is refused with a message (rank, viewer, `vc_export.py`) instead of silently keeping every tile.
 - `--min-area` drops slivers before their maps are read and scored, not after: same list, faster on big runs (800
   patches, 3 in 4 slivers, `--min-area 0.1`: 4.3 s to 1.2 s median of 3, cold score cache).
+- `--within` likewise drops patches outside the box before their maps are read (rank, viewer, stitch, `vc_export.py`):
+  same list, and a spot of a big run is scored alone (800 patches, box holding 80: 4.5 s to 0.5 s median of 3, cold cache).
 
 ## 0.1.0 (2026-11-28)
 

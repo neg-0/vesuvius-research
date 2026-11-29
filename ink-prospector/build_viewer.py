@@ -24,8 +24,7 @@ def main(argv):
     apart = None
     if "--apart" in rest: k = rest.index("--apart"); apart = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     if "--known" in rest: k = rest.index("--known"); known = rest[k + 1:]; rest = rest[:k]
-    runs.check_runs(rest); P = runs.patches(rest, min_area=min_area)
-    if box: P = runs.within(P, box)
+    runs.check_runs(rest); P = runs.patches(rest, min_area=min_area, box=box)
     if apart is not None: P = runs.apart(P, apart)
     assert P, "no usable patches" + (" with seeds in the --within box" if box else "")
     os.makedirs(out, exist_ok=True); tree = None; kp = []; klabel = ""

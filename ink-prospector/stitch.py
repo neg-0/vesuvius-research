@@ -18,10 +18,8 @@ args = sys.argv[1:]; top = 30
 if "--top" in args: i = args.index("--top"); top = int(args[i + 1]); del args[i:i + 2]
 box = None
 if "--within" in args: i = args.index("--within"); box = [int(v) for v in args[i + 1:i + 7]]; del args[i:i + 7]
-out = args[0]; runs.check_runs(args[1:]); P = runs.patches(args[1:])
-if box:
-    P = runs.within(P, box)
-    if not P: sys.exit("no usable patches with seeds in the --within box")
+out = args[0]; runs.check_runs(args[1:]); P = runs.patches(args[1:], box=box)
+if box and not P: sys.exit("no usable patches with seeds in the --within box")
 os.makedirs(out, exist_ok=True)
 for p in P:
     g = np.load(p["base"] + ".npz"); p["P"], p["ok"], p["n0"] = g["P"].astype(np.float32), g["ok"], g["n0"]; p["c"] = p["P"][p["ok"]].mean(0)

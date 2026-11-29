@@ -238,3 +238,23 @@ def test_min_area_drops_slivers_before_their_maps_are_scored(tmp_path, monkeypat
     assert sorted(p["id"].split("-")[-1] for p in P) == ["0", "2"]
     assert sorted(scored) == ["p0000", "p0002"], scored                     # the slivers' maps were never read
     scored.clear(); assert len(runs.patches([str(d)])) == 4 and len(scored) == 4
+
+
+def test_within_scores_only_the_patches_in_the_box(tmp_path, monkeypatch):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i, z in enumerate((100, 500, 900, 950)):
+        save(str(d / f"p{i:04d}_a.png"), blobs([(64, 64), (192, 192)])); save(str(d / f"p{i:04d}_b.png"), blank())
+        rows.append(f"{i}\t{z}\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows))
+    scored, real = [], runs._score
+    monkeypatch.setattr(runs, "_score", lambda base, u: scored.append(os.path.basename(base)) or real(base, u))
+    n = {}; P = runs.patches([str(d)], box=[400, 1000, 0, 100, 0, 100], counts=n)
+    assert sorted(p["seed"][0] for p in P) == [500, 900, 950] and n["all"] == 4
+    assert sorted(scored) == ["p0001", "p0002", "p0003"], scored              # the patch outside the box was never read
+    assert [p["id"] for p in P] == [p["id"] for p in runs.within(runs.patches([str(d)]), [400, 1000, 0, 100, 0, 100])]
+    here = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "rank", str(d), "--within", "400", "1000", "0", "100", "0", "100"], capture_output=True, text=True)
+    assert r.returncode == 0 and "3 usable patches with seeds in the --within box (of 4)" in r.stdout, r.stdout + r.stderr

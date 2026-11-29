@@ -535,7 +535,7 @@ def test_viewer_atlas_splits_into_pages_under_the_jpeg_limit(tmp_path, monkeypat
         np.savez(b + ".npz", P=np.full((4, 4, 3), 10.0 * i), ok=ok, n0=np.array([1.0, 0, 0]))
         for k, s in enumerate("ab"): Image.new("L", (64, 64), 10 * i + 5 * k).save(f"{b}_{s}.png")
         P.append(dict(base=b, id=f"p{i}", seed=[0, 0, 0], tracked=1.0, area=1.0, fa=0.1, fb=0.1, ts=0.01, side="a", um=7.91))
-    monkeypatch.setattr(runs, "patches", lambda d, min_area=0: P); monkeypatch.setattr(runs, "check_runs", lambda d: None)
+    monkeypatch.setattr(runs, "patches", lambda d, min_area=0, box=None: P); monkeypatch.setattr(runs, "check_runs", lambda d: None)
     monkeypatch.setattr(build_viewer, "ATLAS_ROWS", 2)
     build_viewer.main([str(tmp_path / "v"), "t", "x", "--full", "0"])
     D = json.load(open(tmp_path / "v" / "data.json")); assert D["atlas_rows"] == 2 and len(D["patches"]) == 13

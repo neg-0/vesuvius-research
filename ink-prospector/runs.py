@@ -108,10 +108,14 @@ def _score(base, u):
     serve on a run that is still being written) then rescores only the new or rewritten patches, not all of them."""
     fa, fb = base + "_a.png", base + "_b.png"
     return _remember(_TS, _key((fa, fb), u), lambda: textscore.score(fa, fb, u))
-def patches(paths, um=None, min_area=0.0):
+def patches(paths, um=None, min_area=0.0, box=None, counts=None):
     """Usable patches of all folders, best text score first. Each: dict with id, dir, base path, scores.
     min_area (cm2) drops patches with less read surface, such as slivers at a sheet's edge, whose scores
-    are noisy. Their maps are not read or scored at all, so a high --min-area on a big run is also faster."""
+    are noisy. Their maps are not read or scored at all, so a high --min-area on a big run is also faster.
+    box (z0 z1 y0 y1 x0 x1, as within) keeps only patches whose seed lies in it, again before any map is read, so one
+    spot of a whole-scroll run is scored without the rest. counts, a dict, gets "all": the usable patches before box."""
+    if box is not None: _check_box(box)
+    if counts is not None: counts["all"] = 0
     rows = []; dirs = scan_dirs(paths)
     multi = len({os.path.dirname(d.rstrip("/")) for d in dirs if os.path.basename(d.rstrip("/")).startswith("shard-")}) > 1
     for d in dirs:
@@ -126,17 +130,24 @@ def patches(paths, um=None, min_area=0.0):
             if r["status"] != "ok" or r["id"] in seen or not os.path.exists(base + "_a.png") or r["frac_a"] == r["frac_b"]: continue
             seen.add(r["id"])
             if float(r["area_cm2"]) < min_area: continue                  # sliver: drop before reading its maps, not after
+            if counts is not None: counts["all"] += 1
+            seed = [int(float(r[k])) for k in ("seed_z", "seed_y", "seed_x")]
+            if box is not None and not _in_box(seed, box): continue       # outside the spot: not read either
             s, ta, tb = _score(base, u)
-            rows.append(dict(id=f"{tag}-{int(r['id'])}", dir=d, base=base, um=u, seed=[int(float(r[k])) for k in ("seed_z", "seed_y", "seed_x")],
+            rows.append(dict(id=f"{tag}-{int(r['id'])}", dir=d, base=base, um=u, seed=seed,
                              tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
                              src=src.get(r["id"], "")))
     return sorted(rows, key=lambda r: -r["ts"])
-def within(P, box):
-    """The patches whose seed (z y x) lies in box = z0 z1 y0 y1 x0 x1 (low edges in, high edges out), order kept."""
+def _check_box(box):
     z0, z1, y0, y1, x0, x1 = box
     if not (z0 < z1 and y0 < y1 and x0 < x1):                             # a swapped pair would silently keep nothing
         sys.exit(f"--within {' '.join(map(str, box))}: give Z0 Z1 Y0 Y1 X0 X1, each low edge below its high edge")
-    return [p for p in P if z0 <= p["seed"][0] < z1 and y0 <= p["seed"][1] < y1 and x0 <= p["seed"][2] < x1]
+def _in_box(seed, box):
+    return box[0] <= seed[0] < box[1] and box[2] <= seed[1] < box[3] and box[4] <= seed[2] < box[5]
+def within(P, box):
+    """The patches whose seed (z y x) lies in box = z0 z1 y0 y1 x0 x1 (low edges in, high edges out), order kept."""
+    _check_box(box)
+    return [p for p in P if _in_box(p["seed"], box)]
 def apart(P, dist):
     """Greedy non-maximum suppression on seeds: walk P best first and keep a patch only if its seed is at least dist
     voxels from every seed kept so far, so neighbouring tiles of one bright spot count once in a hit list. Kept seeds
