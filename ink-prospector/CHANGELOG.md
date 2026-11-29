@@ -7,6 +7,9 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- `stitch.py` and `build_viewer.py` run directly name a flag whose value is missing or not a number (`--top: give 1
+  number`, `--within: give 6 numbers (got 1 2)`) instead of a Python traceback, and the viewer's "no usable patches"
+  is a normal exit message rather than a failed assert.
 - A negative count is refused instead of quietly taking all patches but the last N: `rank -n`, `stitch --top`,
   `viewer --full`, `vc_export.py -n` and `--every` (which must be 1 or more) now stop with a one-line message before
   writing anything.

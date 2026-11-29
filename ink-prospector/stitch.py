@@ -15,11 +15,9 @@ from PIL import Image
 from scipy.spatial import cKDTree
 from scipy import ndimage as ndi
 def main(args):
-    top = 30
-    if "--top" in args: i = args.index("--top"); top = runs.check_count("--top", int(args[i + 1])); del args[i:i + 2]
-    box = None; jobs = 1
-    if "--jobs" in args: i = args.index("--jobs"); jobs = int(args[i + 1]); del args[i:i + 2]; jobs = runs.check_jobs(jobs)
-    if "--within" in args: i = args.index("--within"); box = [int(v) for v in args[i + 1:i + 7]]; del args[i:i + 7]
+    top = runs.check_count("--top", runs.take(args, "--top", default=30))
+    jobs = runs.check_jobs(runs.take(args, "--jobs", default=1))
+    box = runs.take(args, "--within", n=6)
     out = args[0]; runs.check_runs(args[1:]); P = runs.patches(args[1:], box=box, jobs=jobs)
     if box and not P: sys.exit("no usable patches with seeds in the --within box")
     os.makedirs(out, exist_ok=True)

@@ -2,7 +2,7 @@
 Run from this folder: python -m pytest -q
 These check the code paths; what the tool finds on real scroll data is in the README ("What has been checked").
 """
-import json, os, subprocess, sys
+import json, os, re, subprocess, sys
 import numpy as np
 import pytest
 import tifffile
@@ -279,6 +279,22 @@ def test_vc_export_apart_hands_over_one_hit_per_spot(tmp_path):
     assert "prospector_runB-s0-1" in os.listdir(tmp_path / "vc2" / "paths")              # without it, B takes a top-2 place
 
 
+def test_missing_or_bad_flag_values_stop_with_a_message_not_a_traceback(tmp_path):
+    import runs
+    a = ["x", "--within", "1", "-2", "3", "4", "5", "6", "--top", "7"]
+    assert runs.take(a, "--top") == 7 and runs.take(a, "--within", n=6) == [1, -2, 3, 4, 5, 6] and a == ["x"]
+    assert runs.take(a, "--min-area", float, default=0.0) == 0.0
+    for bad, msg in ((["--top"], "--top: give 1 number"), (["--top", "--jobs", "2"], "--top: give 1 number"), (["--within", "1", "2"], "(got 1 2)")):
+        with pytest.raises(SystemExit, match=re.escape(msg)): runs.take(bad, bad[0], n=6 if bad[0] == "--within" else 1)
+    _fake_run(str(tmp_path / "runA" / "shard-0"), 1, 500, [(64, 64), (64, 192)]); R = [str(tmp_path / "runA")]
+    py = lambda *c: subprocess.run([sys.executable, os.path.join(HERE, c[0]), *c[1:]], capture_output=True, text=True)
+    for c in (("stitch.py", str(tmp_path / "o1"), *R, "--top"), ("stitch.py", str(tmp_path / "o2"), *R, "--within", "1", "2", "3"),
+              ("build_viewer.py", str(tmp_path / "o3"), "t", *R, "--min-area", "x"), ("build_viewer.py", str(tmp_path / "o4"), "t", *R, "--apart")):
+        r = py(*c); assert r.returncode != 0 and "give" in r.stderr and "Traceback" not in r.stderr, (c, r.stderr)
+    assert not any((tmp_path / f"o{i}").exists() for i in range(1, 5))
+    r = py("build_viewer.py", str(tmp_path / "o5"), "t", *R, "--within", "0", "1", "0", "1", "0", "1")   # empty box: a message, not an assert
+    assert r.returncode != 0 and "no usable patches" in r.stderr and "Traceback" not in r.stderr, r.stderr
+
 def test_negative_counts_are_refused_before_anything_is_written(tmp_path):
     # A negative -n / --top / --full sliced the best-first list from its end (all patches but the last N), silently.
     for run, z0 in (("runA", 500), ("runB", 900)):
@@ -388,7 +404,7 @@ def test_score_tifxyz_resume_scores_only_missing_patches(tmp_path, monkeypatch, 
     assert all(float(t["letter_score"]) >= 0 for t in TL) and "letters" not in T[0]
     build_viewer.main([str(tmp_path / "view"), "t", out])
     D = json.load(open(tmp_path / "view" / "data.json")); assert {p["src"] for p in D["patches"]} == {p["src"] for p in P}
-    with pytest.raises(AssertionError, match="no usable"):                       # viewer honours --min-area too
+    with pytest.raises(SystemExit, match="no usable"):                       # viewer honours --min-area too
         build_viewer.main([str(tmp_path / "view_min"), "t", out, "--min-area", str(max(p["area"] for p in P) * 1.01)])
     assert all(len(p["full"]) == 2 and (tmp_path / "view" / p["full"][0]).exists() for p in D["patches"])   # full-size maps copied
     build_viewer.main([str(tmp_path / "view2"), "t", out, "--full", "1"])

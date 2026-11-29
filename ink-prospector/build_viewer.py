@@ -16,19 +16,15 @@ import runs
 ATLAS_ROWS = 255                                                          # rows of 256 px per atlas page: JPEG stops at 65500 px
 def main(argv):
     out, title = argv[0], argv[1]; rest = argv[2:]; known = None
-    full = 50
-    if "--full" in rest: k = rest.index("--full"); full = runs.check_count("--full", int(rest[k + 1]), 0); rest = rest[:k] + rest[k + 2:]
-    min_area = 0.0
-    if "--min-area" in rest: k = rest.index("--min-area"); min_area = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
-    box = None
-    if "--within" in rest: k = rest.index("--within"); box = [int(v) for v in rest[k + 1:k + 7]]; rest = rest[:k] + rest[k + 7:]
-    apart = None; jobs = 1
-    if "--jobs" in rest: k = rest.index("--jobs"); jobs = int(rest[k + 1]); rest = rest[:k] + rest[k + 2:]; jobs = runs.check_jobs(jobs)
-    if "--apart" in rest: k = rest.index("--apart"); apart = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
+    full = runs.check_count("--full", runs.take(rest, "--full", default=50), 0)
+    min_area = runs.take(rest, "--min-area", float, default=0.0)
+    box = runs.take(rest, "--within", n=6)
+    jobs = runs.check_jobs(runs.take(rest, "--jobs", default=1))
+    apart = runs.take(rest, "--apart", float)
     if "--known" in rest: k = rest.index("--known"); known = rest[k + 1:]; rest = rest[:k]
     runs.check_runs(rest); P = runs.patches(rest, min_area=min_area, box=box, jobs=jobs)
     if apart is not None: P = runs.apart(P, apart)
-    assert P, "no usable patches" + (" with seeds in the --within box" if box else "")
+    if not P: sys.exit("no usable patches" + (" with seeds in the --within box" if box else ""))
     os.makedirs(out, exist_ok=True); tree = None; kp = []; klabel = ""
     if known:
         import tifffile
