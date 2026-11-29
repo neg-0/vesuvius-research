@@ -39,6 +39,7 @@ def main():
     p = sub.add_parser("status"); p.add_argument("run", nargs="+")
     p = sub.add_parser("stitch"); p.add_argument("run", nargs="+"); p.add_argument("--out", required=True); p.add_argument("--top", type=int, default=30)
     p = sub.add_parser("viewer"); p.add_argument("run", nargs="+"); p.add_argument("--out", required=True); p.add_argument("--title", default=""); p.add_argument("--full", type=int, default=50, help="copy full-size ink maps of the N best patches (0: none)"); p.add_argument("--min-area", type=float, default=0.0, help="leave out patches with less than this many cm2 read")
+    p.add_argument("--within", type=int, nargs=6, metavar=("Z0", "Z1", "Y0", "Y1", "X0", "X1"), help="keep only patches whose seed lies in this voxel box")
     p.add_argument("--known", nargs="+", help="x.tif y.tif z.tif r0 r1 c0 c1 [label]: surface with known text")
     p = sub.add_parser("auto", add_help=False); p.add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("serve"); p.add_argument("--runs", default="runs", help="folder holding the run folders (made if missing)")
@@ -91,5 +92,5 @@ def main():
         sys.exit(run("stitch.py", ab(a.out), *[ab(r) for r in a.run], "--top", a.top))
     if a.cmd == "viewer":
         sys.path.insert(0, HERE); import runs; check_runs(runs, [ab(r) for r in a.run])
-        sys.exit(run("build_viewer.py", ab(a.out), a.title or "scan", *[ab(r) for r in a.run], "--full", a.full, "--min-area", a.min_area, *(["--known"] + [ab(x) if x.endswith(".tif") else x for x in a.known] if a.known else [])))
+        sys.exit(run("build_viewer.py", ab(a.out), a.title or "scan", *[ab(r) for r in a.run], "--full", a.full, "--min-area", a.min_area, *(["--within", *a.within] if a.within else []), *(["--known"] + [ab(x) if x.endswith(".tif") else x for x in a.known] if a.known else [])))
 if __name__ == "__main__": main()
