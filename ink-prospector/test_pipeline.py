@@ -266,6 +266,21 @@ def test_vc_export_apart_hands_over_one_hit_per_spot(tmp_path):
     subprocess.check_call([sys.executable, os.path.join(HERE, "vc_export.py"), str(tmp_path / "vc2"), *R, "--m7", "S/m7.zarr", "-n", "2"])
     assert "prospector_runB-s0-1" in os.listdir(tmp_path / "vc2" / "paths")              # without it, B takes a top-2 place
 
+
+def test_vc_export_and_viewer_jobs_give_the_same_hits(tmp_path):
+    for run, z0 in (("runA", 500), ("runB", 520), ("runC", 900)):
+        _fake_run(str(tmp_path / run / "shard-0"), 1, z0, [(64, 64), (64, 192), (192, 64), (192, 192)][:{"runA": 4, "runB": 3, "runC": 1}[run]])
+    R = [str(tmp_path / r) for r in ("runA", "runB", "runC")]
+    for j in ("1", "3"):
+        subprocess.check_call([sys.executable, os.path.join(HERE, "vc_export.py"), str(tmp_path / f"vc{j}"), *R, "--m7", "S/m7.zarr", "-n", "2", "--jobs", j])
+        subprocess.check_call([sys.executable, os.path.join(HERE, "prospect.py"), "viewer", *R, "--out", str(tmp_path / f"v{j}"), "--full", "0", "--jobs", j])
+    assert sorted(os.listdir(tmp_path / "vc1" / "paths")) == sorted(os.listdir(tmp_path / "vc3" / "paths"))
+    assert open(tmp_path / "v1" / "data.json").read() == open(tmp_path / "v3" / "data.json").read()
+    for cmd in (["vc_export.py", str(tmp_path / "vc0"), *R, "--jobs", "0"], ["build_viewer.py", str(tmp_path / "v0"), "t", *R, "--jobs", "0"]):
+        r = subprocess.run([sys.executable, os.path.join(HERE, cmd[0]), *cmd[1:]], capture_output=True, text=True)
+        assert r.returncode != 0 and "1 or more" in r.stderr, r.stderr
+    assert not (tmp_path / "vc0").exists() and not (tmp_path / "v0").exists()
+
 def test_score_tifxyz_tiles_cover_a_sheet_once(tmp_path):
     # Tiles share an edge row/column, so their densified patches abut: together they cover the sheet exactly once.
     import score_tifxyz
@@ -535,7 +550,7 @@ def test_viewer_atlas_splits_into_pages_under_the_jpeg_limit(tmp_path, monkeypat
         np.savez(b + ".npz", P=np.full((4, 4, 3), 10.0 * i), ok=ok, n0=np.array([1.0, 0, 0]))
         for k, s in enumerate("ab"): Image.new("L", (64, 64), 10 * i + 5 * k).save(f"{b}_{s}.png")
         P.append(dict(base=b, id=f"p{i}", seed=[0, 0, 0], tracked=1.0, area=1.0, fa=0.1, fb=0.1, ts=0.01, side="a", um=7.91))
-    monkeypatch.setattr(runs, "patches", lambda d, min_area=0, box=None: P); monkeypatch.setattr(runs, "check_runs", lambda d: None)
+    monkeypatch.setattr(runs, "patches", lambda d, min_area=0, box=None, jobs=1: P); monkeypatch.setattr(runs, "check_runs", lambda d: None)
     monkeypatch.setattr(build_viewer, "ATLAS_ROWS", 2)
     build_viewer.main([str(tmp_path / "v"), "t", "x", "--full", "0"])
     D = json.load(open(tmp_path / "v" / "data.json")); assert D["atlas_rows"] == 2 and len(D["patches"]) == 13

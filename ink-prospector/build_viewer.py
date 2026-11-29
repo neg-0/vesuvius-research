@@ -1,6 +1,6 @@
 """Build the viewer page for scan folders: <out>/index.html, data.json, atlas.jpg (and atlas-1.jpg, ... for big runs).
 
-usage: build_viewer.py <out> <title> <scan_or_run_dir> [...] [--known x.tif y.tif z.tif r0 r1 c0 c1 label] [--full N] [--min-area CM2] [--within Z0 Z1 Y0 Y1 X0 X1] [--apart VOXELS]
+usage: build_viewer.py <out> <title> <scan_or_run_dir> [...] [--known x.tif y.tif z.tif r0 r1 c0 c1 label] [--full N] [--min-area CM2] [--within Z0 Z1 Y0 Y1 X0 X1] [--apart VOXELS] [--jobs N]
 --known marks a surface with known text (tifxyz grid, optional row/col window) and tags patches lying on it.
 --full N copies the full-size ink maps of the N best patches (default 50, 0 for none) to <out>/full/, and the detail
 panel links them; the atlas only holds 256 px thumbnails.
@@ -8,6 +8,7 @@ panel links them; the atlas only holds 256 px thumbnails.
 --within keeps only patches whose seed lies in that voxel box (as prospect.py rank --within): a viewer of one spot.
 --apart VOXELS shows a patch only if its seed is at least that far from every better one shown (as prospect.py rank
 --apart): neighbouring tiles of one bright spot fill one cell, not a page.
+--jobs N scores the patches in N processes (as prospect.py rank --jobs), for big runs.
 """
 import sys, os, json, shutil, numpy as np
 from PIL import Image
@@ -21,10 +22,11 @@ def main(argv):
     if "--min-area" in rest: k = rest.index("--min-area"); min_area = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     box = None
     if "--within" in rest: k = rest.index("--within"); box = [int(v) for v in rest[k + 1:k + 7]]; rest = rest[:k] + rest[k + 7:]
-    apart = None
+    apart = None; jobs = 1
+    if "--jobs" in rest: k = rest.index("--jobs"); jobs = int(rest[k + 1]); rest = rest[:k] + rest[k + 2:]; runs.check_jobs(jobs)
     if "--apart" in rest: k = rest.index("--apart"); apart = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     if "--known" in rest: k = rest.index("--known"); known = rest[k + 1:]; rest = rest[:k]
-    runs.check_runs(rest); P = runs.patches(rest, min_area=min_area, box=box)
+    runs.check_runs(rest); P = runs.patches(rest, min_area=min_area, box=box, jobs=jobs)
     if apart is not None: P = runs.apart(P, apart)
     assert P, "no usable patches" + (" with seeds in the --within box" if box else "")
     os.makedirs(out, exist_ok=True); tree = None; kp = []; klabel = ""

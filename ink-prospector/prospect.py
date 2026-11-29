@@ -46,6 +46,7 @@ def main():
     p = sub.add_parser("viewer"); p.add_argument("run", nargs="+"); p.add_argument("--out", required=True); p.add_argument("--title", default=""); p.add_argument("--full", type=int, default=50, help="copy full-size ink maps of the N best patches (0: none)"); p.add_argument("--min-area", type=float, default=0.0, help="leave out patches with less than this many cm2 read")
     p.add_argument("--within", type=int, nargs=6, metavar=("Z0", "Z1", "Y0", "Y1", "X0", "X1"), help="keep only patches whose seed lies in this voxel box")
     p.add_argument("--apart", type=float, metavar="VOXELS", help="show a patch only if its seed is at least this far from every better one shown")
+    p.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes")
     p.add_argument("--known", nargs="+", help="x.tif y.tif z.tif r0 r1 c0 c1 [label]: surface with known text")
     p = sub.add_parser("auto", add_help=False); p.add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("serve"); p.add_argument("--runs", default="runs", help="folder holding the run folders (made if missing)")
@@ -65,7 +66,7 @@ def main():
     if a.cmd == "rank":
         sys.path.insert(0, HERE); import runs
         check_runs(runs, [ab(r) for r in a.run])
-        if a.jobs < 1: sys.exit(f"--jobs {a.jobs}: give 1 or more processes")
+        runs.check_jobs(a.jobs)
         n = {}; P = runs.patches([ab(r) for r in a.run], min_area=a.min_area, box=a.within, counts=n, jobs=a.jobs); n_all = n["all"]
         n_box = len(P)
         if a.apart is not None: P = runs.apart(P, a.apart)
@@ -102,5 +103,5 @@ def main():
         sys.exit(run("stitch.py", ab(a.out), *[ab(r) for r in a.run], "--top", a.top, *(["--within", *a.within] if a.within else [])))
     if a.cmd == "viewer":
         sys.path.insert(0, HERE); import runs; check_runs(runs, [ab(r) for r in a.run])
-        sys.exit(run("build_viewer.py", ab(a.out), a.title or "scan", *[ab(r) for r in a.run], "--full", a.full, "--min-area", a.min_area, *(["--within", *a.within] if a.within else []), *(["--apart", a.apart] if a.apart is not None else []), *(["--known"] + [ab(x) if x.endswith(".tif") else x for x in a.known] if a.known else [])))
+        sys.exit(run("build_viewer.py", ab(a.out), a.title or "scan", *[ab(r) for r in a.run], "--full", a.full, "--min-area", a.min_area, *(["--within", *a.within] if a.within else []), *(["--apart", a.apart] if a.apart is not None else []), *(["--jobs", a.jobs] if a.jobs != 1 else []), *(["--known"] + [ab(x) if x.endswith(".tif") else x for x in a.known] if a.known else [])))
 if __name__ == "__main__": main()
