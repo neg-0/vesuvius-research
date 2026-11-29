@@ -7,7 +7,7 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
-- `build_viewer.py` and `vc_export.py` run directly name a mistyped run folder ("not a scan run") instead of a
+- `build_viewer.py`, `stitch.py` and `vc_export.py` run directly name a mistyped run folder ("not a scan run") instead of a
   traceback or a bare "no usable patches"; the check is one shared `runs.check_runs` that `prospect.py` uses too.
 - `textscore.py <run> <um>` reads through the same patch reader as `rank`, so it lists one-shard scans and score_tifxyz
   folders (it used to print nothing for them), skips cut-off rows and stops with an error on a mistyped folder.

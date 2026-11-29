@@ -438,7 +438,7 @@ def test_rank_and_status_name_a_folder_that_is_not_a_run(tmp_path):
     for cmd in ("viewer", "stitch"):                                                         # same for the commands that write
         r = subprocess.run([sys.executable, pr, cmd, typo, "--out", str(tmp_path / ("o-" + cmd))], capture_output=True, text=True)
         assert r.returncode != 0 and "not a scan run" in r.stderr and "Traceback" not in r.stderr and not (tmp_path / ("o-" + cmd)).exists()
-    for script in ("build_viewer.py", "vc_export.py"):                                       # and the scripts run directly
+    for script in ("build_viewer.py", "vc_export.py", "stitch.py"):                          # and the scripts run directly
         out = str(tmp_path / ("d-" + script)); args = [out, "t", typo] if script == "build_viewer.py" else [out, typo]
         r = subprocess.run([sys.executable, os.path.join(here, script)] + args, capture_output=True, text=True)
         assert r.returncode != 0 and "rnu" in r.stderr and "not a scan run" in r.stderr and "Traceback" not in r.stderr and not os.path.exists(out)

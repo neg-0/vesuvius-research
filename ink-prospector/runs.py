@@ -38,7 +38,7 @@ def not_runs(paths):
     return [p for p in paths if not scan_dirs([p])]
 def check_runs(paths):
     """Name each path that holds no scan on stderr; if none of them does, stop (a typo, not an empty run). Shared by
-    `prospect.py rank/status/stitch/viewer`, build_viewer.py and vc_export.py, so every reader of run folders says so."""
+    `prospect.py rank/status/stitch/viewer`, build_viewer.py, stitch.py and vc_export.py, so every reader of run folders says so."""
     import sys
     bad = not_runs(paths)
     for b in bad: print(f"no scores.tsv in {b} or its shard-*/ folders: not a scan run", file=sys.stderr)
