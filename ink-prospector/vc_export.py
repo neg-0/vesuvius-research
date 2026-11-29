@@ -40,7 +40,7 @@ def main(argv=None):
     ap.add_argument("--every", type=int, default=5); ap.add_argument("--m7", help="surface prediction zarr for grow.sh (default: from run.json)")
     ap.add_argument("--generations", type=int, default=40)
     a = ap.parse_args(argv)
-    a.jobs = runs.check_jobs(a.jobs); runs.check_runs([os.path.abspath(r) for r in a.run])
+    runs.check_count("-n", a.n); runs.check_count("--every", a.every); a.jobs = runs.check_jobs(a.jobs); runs.check_runs([os.path.abspath(r) for r in a.run])
     P = runs.patches([os.path.abspath(r) for r in a.run], min_area=a.min_area, box=a.within, jobs=a.jobs)
     if a.apart is not None: P = runs.apart(P, a.apart)                                  # before -n, so the top N are N spots
     P = P[:a.n]

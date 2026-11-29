@@ -16,7 +16,7 @@ from scipy.spatial import cKDTree
 from scipy import ndimage as ndi
 def main(args):
     top = 30
-    if "--top" in args: i = args.index("--top"); top = int(args[i + 1]); del args[i:i + 2]
+    if "--top" in args: i = args.index("--top"); top = runs.check_count("--top", int(args[i + 1])); del args[i:i + 2]
     box = None; jobs = 1
     if "--jobs" in args: i = args.index("--jobs"); jobs = int(args[i + 1]); del args[i:i + 2]; jobs = runs.check_jobs(jobs)
     if "--within" in args: i = args.index("--within"); box = [int(v) for v in args[i + 1:i + 7]]; del args[i:i + 7]

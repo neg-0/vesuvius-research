@@ -67,7 +67,7 @@ def main():
     if a.cmd == "rank":
         sys.path.insert(0, HERE); import runs
         check_runs(runs, [ab(r) for r in a.run])
-        a.jobs = runs.check_jobs(a.jobs)
+        a.jobs = runs.check_jobs(a.jobs); runs.check_count("-n", a.n, 0)
         n = {}; P = runs.patches([ab(r) for r in a.run], min_area=a.min_area, box=a.within, counts=n, jobs=a.jobs); n_all = n["all"]
         n_box = len(P)
         if a.apart is not None: P = runs.apart(P, a.apart)

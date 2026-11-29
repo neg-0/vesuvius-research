@@ -7,6 +7,9 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- A negative count is refused instead of quietly taking all patches but the last N: `rank -n`, `stitch --top`,
+  `viewer --full`, `vc_export.py -n` and `--every` (which must be 1 or more) now stop with a one-line message before
+  writing anything.
 - `--jobs 0` means one process per CPU core on every command that takes `--jobs` (`rank`, `viewer`, `stitch`,
   `vc_export.py`, `letterscore.py --dirs`); a negative count stops the command. `letterscore.py` used to run a negative
   or zero count quietly in one process.
