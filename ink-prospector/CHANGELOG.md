@@ -44,6 +44,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
   1.1 s median of 3); `runs.patches(..., jobs=N)` for scripts.
 - `viewer --jobs N` and `vc_export.py --jobs N` score in N processes too, with the same page and hits; `--jobs 0` is refused
   before anything is written.
+- `rank --tsv FILE --letters --jobs N` runs letterscore in N processes too, with the same table (400 patches on 4 cores:
+  3.2 s to 0.85 s median of 3).
 
 ## 0.1.0 (2026-11-28)
 

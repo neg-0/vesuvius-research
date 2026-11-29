@@ -277,3 +277,23 @@ def test_rank_jobs_scores_in_processes_with_the_same_list(tmp_path):
     assert out[0].returncode == 0 and out[0].stdout == out[1].stdout, out[1].stdout + out[1].stderr
     r = subprocess.run([sys.executable, pp, "rank", str(d), "--jobs", "0"], capture_output=True, text=True)
     assert r.returncode != 0 and "1 or more" in r.stderr
+
+
+def test_rank_letters_jobs_write_the_same_table(tmp_path):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i in range(9):
+        save(str(d / f"p{i:04d}_a.png"), blobs([(64, 64), (192, 192), (64, 192)][: 1 + i % 3])); save(str(d / f"p{i:04d}_b.png"), blank())
+        rows.append(f"{i}\t{100 * i}\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows))
+    P = runs.patches([str(d)])
+    runs.write_tsv(P, str(tmp_path / "one.tsv"), with_letters=True); runs._LS.clear()
+    runs.write_tsv(P, str(tmp_path / "many.tsv"), with_letters=True, jobs=3)
+    assert open(tmp_path / "one.tsv").read() == open(tmp_path / "many.tsv").read()
+    here = os.path.dirname(os.path.abspath(__file__)); pp = os.path.join(here, "prospect.py")
+    for j in ("1", "3"):
+        r = subprocess.run([sys.executable, pp, "rank", str(d), "--tsv", str(tmp_path / f"r{j}.tsv"), "--letters", "--jobs", j], capture_output=True, text=True)
+        assert r.returncode == 0, r.stderr
+    assert open(tmp_path / "r1.tsv").read() == open(tmp_path / "r3.tsv").read()
