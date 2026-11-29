@@ -155,3 +155,15 @@ def test_within_box_with_a_swapped_pair_is_refused_not_empty(tmp_path):
     r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "rank", str(d), "--within", "1000", "400", "0", "100", "0", "100"], capture_output=True, text=True)
     assert r.returncode != 0 and "each low edge below its high edge" in r.stderr, r.stdout + r.stderr
     assert len(runs.within(runs.patches([str(d)]), [400, 1000, 0, 100, 0, 100])) == 1
+
+
+
+def test_unknown_scroll_names_the_close_match_and_the_known_ones(tmp_path):
+    import subprocess, sys
+    reg = {"_comment": "x", "PHerc0306B": {}, "PHerc0343": {}}
+    m = runs.unknown_scroll("pherc0306b", reg); assert "did you mean PHerc0306B?" in m and "_comment" not in m
+    assert "did you mean" not in runs.unknown_scroll("zzz", reg) and "Known: PHerc0306B, PHerc0343" in runs.unknown_scroll("zzz", reg)
+    here = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "spread", "--scroll", "pherc0306b", "--seed", "1", "2", "3",
+                        "--out", str(tmp_path / "o")], capture_output=True, text=True)
+    assert r.returncode != 0 and "did you mean PHerc0306B?" in r.stderr and "or pass --ct and --m7" in r.stderr, r.stderr

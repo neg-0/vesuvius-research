@@ -29,6 +29,7 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 - `stitch --within Z0 Z1 Y0 Y1 X0 X1` stitches only one spot of a big run (also on `stitch.py`).
 - A `--within` box with a low edge not below its high edge (a swapped pair) is refused with a message instead of silently keeping no patches.
 - `score_tifxyz.py` checks `--crop`, `--tile` and `--scroll` before making `--out`: a swapped or negative crop, a tile under 2 nodes, or an unknown scroll (now listing the known ones) stops with a message instead of a traceback or an empty run.
+- An unknown `--scroll` (in `prospect.py` and `score_tifxyz.py`) suggests the closest known name, so `pherc0306b` or `PHerc306B` says "did you mean PHerc0306B?", and lists the scrolls in scrolls.json.
 
 ## 0.1.0 (2026-11-28)
 

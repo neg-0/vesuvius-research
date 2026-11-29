@@ -254,7 +254,7 @@ def test_score_tifxyz_bad_crop_tile_or_scroll_stop_before_out_is_made(tmp_path):
         with pytest.raises(SystemExit) as e: score_tifxyz.main(base + extra)
         assert msg in str(e.value), e.value
     with pytest.raises(SystemExit) as e: score_tifxyz.main([str(tmp_path / "seg"), "--out", out, "--scroll", "PHerc9999"])
-    assert "unknown scroll 'PHerc9999'" in str(e.value) and "PHerc0306B" in str(e.value)
+    assert "unknown scroll 'PHerc9999'" in str(e.value) and "Known: PHerc0306B" in str(e.value)
     assert not os.path.exists(out)
 
 def test_score_tifxyz_tiles_cover_a_sheet_once(tmp_path):

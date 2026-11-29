@@ -113,7 +113,7 @@ def main(argv=None):
     if a.tile is not None and a.tile < 2: sys.exit(f"--tile {a.tile}: need at least 2 nodes a side")
     if a.scroll:
         reg = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "scrolls.json")))
-        if a.scroll not in reg: sys.exit(f"unknown scroll {a.scroll!r}: name one from scrolls.json ({', '.join(sorted(reg))}) or pass --ct")
+        if a.scroll not in reg: sys.exit(runs.unknown_scroll(a.scroll, reg))
     gone = [os.path.join(p, f) for p in a.surfaces for f in ("x.tif", "y.tif", "z.tif", "meta.json") if not os.path.isfile(os.path.join(p, f))]
     if gone: sys.exit(f"not a tifxyz folder: {gone[0]} is missing" + (f" (and {len(gone) - 1} more)" if len(gone) > 1 else ""))
     if a.scroll:

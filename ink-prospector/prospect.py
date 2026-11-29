@@ -18,7 +18,9 @@ def scroll(a):
     reg = json.load(open(os.path.join(HERE, "scrolls.json"))); s = dict(reg.get(a.scroll, {})) if a.scroll else {}
     for k in ("ct", "m7", "um"):
         if getattr(a, k, None): s[k] = getattr(a, k)
-    if "ct" not in s or "m7" not in s: sys.exit(f"unknown scroll {a.scroll!r}: name one from scrolls.json or pass --ct and --m7")
+    if "ct" not in s or "m7" not in s:
+        if a.scroll and a.scroll not in reg: sys.path.insert(0, HERE); import runs; sys.exit(runs.unknown_scroll(a.scroll, reg, "--ct and --m7"))
+        sys.exit(f"scroll {a.scroll!r}: pass --ct and --m7" if a.scroll else "name a --scroll from scrolls.json or pass --ct and --m7")
     return s
 def run(script, *args): return subprocess.call([sys.executable, os.path.join(HERE, script), *map(str, args)], cwd=HOME)
 def check_runs(runs, paths):
