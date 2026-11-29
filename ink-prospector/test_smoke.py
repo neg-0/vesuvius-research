@@ -104,3 +104,21 @@ def test_textscore_cli_reads_a_one_shard_scan_and_refuses_a_typo(tmp_path):
     assert L[0].split()[-3:] == ["11", "20", "30"] and Image.open(tmp_path / "s.png").size == (6 * 256, 256)
     r = subprocess.run([sys.executable, os.path.join(here, "textscore.py"), str(tmp_path / "nope"), "8.64"], capture_output=True, text=True)
     assert r.returncode != 0 and "not a scan run" in r.stderr
+
+
+def test_rank_within_keeps_only_seeds_in_the_box(tmp_path):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i, z in enumerate((100, 500, 900)):                                       # three patches, seeds at z 100, 500, 900
+        save(str(d / f"p{i:04d}_a.png"), blobs([(64, 64), (192, 192)][: 1 + i % 2])); save(str(d / f"p{i:04d}_b.png"), blank())
+        rows.append(f"{i}\t{z}\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows))
+    assert [p["seed"][0] for p in runs.within(runs.patches([str(d)]), [400, 1000, 0, 100, 0, 100])] in ([500, 900], [900, 500])
+    assert runs.within(runs.patches([str(d)]), [100, 500, 20, 21, 30, 31])[0]["seed"][0] == 100   # low edge in, high edge out
+    here = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "rank", str(d), "--within", "400", "600", "0", "100", "0", "100",
+                        "--tsv", str(tmp_path / "t.tsv")], capture_output=True, text=True)
+    assert r.returncode == 0 and "1 usable patches with seeds in the --within box (of 3)" in r.stdout, r.stdout + r.stderr
+    T = list(csv.DictReader(open(tmp_path / "t.tsv"), delimiter="\t")); assert len(T) == 1 and T[0]["seed_z"] == "500"

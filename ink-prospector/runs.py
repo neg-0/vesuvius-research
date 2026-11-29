@@ -119,6 +119,10 @@ def patches(paths, um=None, min_area=0.0):
                              tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
                              src=src.get(r["id"], "")))
     return sorted((r for r in rows if r["area"] >= min_area), key=lambda r: -r["ts"])
+def within(P, box):
+    """The patches whose seed (z y x) lies in box = z0 z1 y0 y1 x0 x1 (low edges in, high edges out), order kept."""
+    z0, z1, y0, y1, x0, x1 = box
+    return [p for p in P if z0 <= p["seed"][0] < z1 and y0 <= p["seed"][1] < y1 and x0 <= p["seed"][2] < x1]
 def letters(p, faces=None):
     """letterscore.py on a patch's saved maps: the ink face against the other. The PNGs are ds4 reads stored as
     (prob - 0.25) / 0.5 x 255, with 0 where the patch is not tracked, so a pixel is 4 voxels. faces names the two
