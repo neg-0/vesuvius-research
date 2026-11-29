@@ -36,6 +36,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 - `viewer --apart VOXELS` (and `build_viewer.py --apart`) shows one patch per spot, so a page of a whole-scroll run is not
   filled by the neighbouring tiles of its best spot.
 - `--apart` of 0, below 0 or nan is refused with a message (rank, viewer, `vc_export.py`) instead of silently keeping every tile.
+- `--min-area` drops slivers before their maps are read and scored, not after: same list, faster on big runs (800
+  patches, 3 in 4 slivers, `--min-area 0.1`: 4.3 s to 1.2 s median of 3, cold score cache).
 
 ## 0.1.0 (2026-11-28)
 
