@@ -33,6 +33,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 - `status` also estimates a shard set's time left: the fullest shard's missing patches at the set's mean pace, counting shards that never started.
 - `rank --apart VOXELS` lists one patch per spot: a patch is skipped when a better one already listed has its seed closer than that.
 - `vc_export.py --apart VOXELS` hands VC3D one hit per spot, applied before `-n` so the top N are N different places.
+- `viewer --apart VOXELS` (and `build_viewer.py --apart`) shows one patch per spot, so a page of a whole-scroll run is not
+  filled by the neighbouring tiles of its best spot.
 
 ## 0.1.0 (2026-11-28)
 

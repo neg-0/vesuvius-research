@@ -185,3 +185,21 @@ def test_rank_apart_lists_one_patch_per_spot(tmp_path):
     here = os.path.dirname(os.path.abspath(__file__))
     r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "rank", str(d), "--apart", "50"], capture_output=True, text=True)
     assert r.returncode == 0 and "3 usable patches, 2 of them at least 50 voxels apart" in r.stdout, r.stdout + r.stderr
+
+
+def test_viewer_apart_shows_one_patch_per_spot(tmp_path):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i, z in enumerate((500, 520, 900)):                                # 500 and 520: neighbouring tiles of one spot
+        save(str(d / f"p{i:04d}_a.png"), blobs([(64, 64), (192, 192)])); save(str(d / f"p{i:04d}_b.png"), blank())
+        np.savez(str(d / f"p{i:04d}.npz"), P=np.full((4, 4, 3), float(z)), ok=np.ones((4, 4), bool), n0=np.array([1.0, 0, 0]))
+        rows.append(f"{i}\t{z}\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows))
+    here = os.path.dirname(os.path.abspath(__file__)); v = tmp_path / "v"
+    r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "viewer", str(d), "--out", str(v), "--full", "0", "--apart", "100"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    Z = sorted(p["seed"][0] for p in json.load(open(v / "data.json"))["patches"])
+    assert len(Z) == 2 and Z[1] == 900 and Z[0] in (500, 520), Z
