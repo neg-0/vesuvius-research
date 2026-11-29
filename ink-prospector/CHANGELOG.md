@@ -7,6 +7,9 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- `stitch.py` and `build_viewer.py` run with too few arguments print their usage line instead of a traceback, and a
+  mistyped option (`--topp`) is named instead of being read as a run folder. `stitch.py OUT` with no run no longer
+  makes an empty OUT folder.
 - `stitch.py` and `build_viewer.py` run directly name a flag whose value is missing or not a number (`--top: give 1
   number`, `--within: give 6 numbers (got 1 2)`) instead of a Python traceback, and the viewer's "no usable patches"
   is a normal exit message rather than a failed assert.

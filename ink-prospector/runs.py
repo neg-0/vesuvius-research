@@ -156,6 +156,13 @@ def take(args, flag, conv=int, n=1, default=None):
         sys.exit(f"{flag}: give {n} {'number' if n == 1 else 'numbers'}" + (f" (got {' '.join(vals)})" if vals else ""))
     del args[i:i + 1 + n]
     return out if n > 1 else out[0]
+def check_args(args, need, doc):
+    """After the flags are taken: stop on a leftover --option (a typo would else be read as a run folder) or on fewer
+    than need plain arguments, printing the usage line of the script's docstring doc."""
+    odd = [a for a in args if a.startswith("--")]
+    use = next((l for l in (doc or "").splitlines() if l.startswith("usage:")), "")
+    if odd: sys.exit(f"unknown option {odd[0]}" + (f"\n{use}" if use else ""))
+    if len(args) < need: sys.exit(use or f"give {need} or more arguments")
 def check_count(flag, n, least=1):
     """Stop on a count below least: a negative N would otherwise slice from the end of the best-first list (all but N)."""
     if n < least: sys.exit(f"{flag} {n}: give {least} or more")
