@@ -12,6 +12,15 @@ def shard(s):
     return i, n
 
 
+def unknown_scroll(name, known, extra="--ct"):
+    """The message for a --scroll that scrolls.json does not have: the closest known names first (a case or digit
+    slip, e.g. pherc0306b or PHerc306B), then the full list."""
+    import difflib
+    known = sorted(k for k in known if not k.startswith("_")); low = {k.lower(): k for k in known}   # _comment etc. are notes
+    key = str(name).lower()
+    near = [low[key]] if key in low else [low[m] for m in difflib.get_close_matches(key, list(low), n=3, cutoff=0.6)]
+    return (f"unknown scroll {name!r}: " + (f"did you mean {' or '.join(near)}? " if near else "")
+            + f"Known: {', '.join(known)}; or pass {extra}")
 def lattice(box, spacing):
     """--box z0 z1 y0 y1 x0 x1 and --spacing S -> the z, y and x seed ranges scan.py walks (S//2 in from each low edge,
     then every S), or SystemExit naming the problem. Checked before anything is written, so a swapped corner or a box
