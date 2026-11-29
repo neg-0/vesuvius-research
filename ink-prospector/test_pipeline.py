@@ -257,6 +257,15 @@ def test_score_tifxyz_bad_crop_tile_or_scroll_stop_before_out_is_made(tmp_path):
     assert "unknown scroll 'PHerc9999'" in str(e.value) and "Known: PHerc0306B" in str(e.value)
     assert not os.path.exists(out)
 
+def test_vc_export_apart_hands_over_one_hit_per_spot(tmp_path):
+    for run, z0 in (("runA", 500), ("runB", 520), ("runC", 900)):                    # A and B: one spot; C far away
+        _fake_run(str(tmp_path / run / "shard-0"), 1, z0, [(64, 64), (64, 192), (192, 64), (192, 192)][:{"runA": 4, "runB": 3, "runC": 1}[run]])
+    out = tmp_path / "vc"; R = [str(tmp_path / r) for r in ("runA", "runB", "runC")]
+    subprocess.check_call([sys.executable, os.path.join(HERE, "vc_export.py"), str(out), *R, "--m7", "S/m7.zarr", "-n", "2", "--apart", "100"])
+    assert sorted(os.listdir(out / "paths")) == ["prospector_runA-s0-1", "prospector_runC-s0-1"]   # B is A's weaker neighbour
+    subprocess.check_call([sys.executable, os.path.join(HERE, "vc_export.py"), str(tmp_path / "vc2"), *R, "--m7", "S/m7.zarr", "-n", "2"])
+    assert "prospector_runB-s0-1" in os.listdir(tmp_path / "vc2" / "paths")              # without it, B takes a top-2 place
+
 def test_score_tifxyz_tiles_cover_a_sheet_once(tmp_path):
     # Tiles share an edge row/column, so their densified patches abut: together they cover the sheet exactly once.
     import score_tifxyz
