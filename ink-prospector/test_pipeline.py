@@ -438,6 +438,10 @@ def test_rank_and_status_name_a_folder_that_is_not_a_run(tmp_path):
     for cmd in ("viewer", "stitch"):                                                         # same for the commands that write
         r = subprocess.run([sys.executable, pr, cmd, typo, "--out", str(tmp_path / ("o-" + cmd))], capture_output=True, text=True)
         assert r.returncode != 0 and "not a scan run" in r.stderr and "Traceback" not in r.stderr and not (tmp_path / ("o-" + cmd)).exists()
+    for script in ("build_viewer.py", "vc_export.py"):                                       # and the scripts run directly
+        out = str(tmp_path / ("d-" + script)); args = [out, "t", typo] if script == "build_viewer.py" else [out, typo]
+        r = subprocess.run([sys.executable, os.path.join(here, script)] + args, capture_output=True, text=True)
+        assert r.returncode != 0 and "rnu" in r.stderr and "not a scan run" in r.stderr and "Traceback" not in r.stderr and not os.path.exists(out)
 
 
 def test_patches_rescore_only_changed_faces(tmp_path, monkeypatch):
@@ -490,7 +494,8 @@ def test_viewer_atlas_splits_into_pages_under_the_jpeg_limit(tmp_path, monkeypat
         np.savez(b + ".npz", P=np.full((4, 4, 3), 10.0 * i), ok=ok, n0=np.array([1.0, 0, 0]))
         for k, s in enumerate("ab"): Image.new("L", (64, 64), 10 * i + 5 * k).save(f"{b}_{s}.png")
         P.append(dict(base=b, id=f"p{i}", seed=[0, 0, 0], tracked=1.0, area=1.0, fa=0.1, fb=0.1, ts=0.01, side="a", um=7.91))
-    monkeypatch.setattr(runs, "patches", lambda d, min_area=0: P); monkeypatch.setattr(build_viewer, "ATLAS_ROWS", 2)
+    monkeypatch.setattr(runs, "patches", lambda d, min_area=0: P); monkeypatch.setattr(runs, "check_runs", lambda d: None)
+    monkeypatch.setattr(build_viewer, "ATLAS_ROWS", 2)
     build_viewer.main([str(tmp_path / "v"), "t", "x", "--full", "0"])
     D = json.load(open(tmp_path / "v" / "data.json")); assert D["atlas_rows"] == 2 and len(D["patches"]) == 13
     A = [np.asarray(Image.open(tmp_path / "v" / f)) for f in ("atlas.jpg", "atlas-1.jpg")]
