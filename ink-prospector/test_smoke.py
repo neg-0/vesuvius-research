@@ -222,3 +222,19 @@ def test_apart_of_zero_or_below_is_refused_not_ignored(tmp_path):
     assert not (tmp_path / "v").exists()
     r = subprocess.run([sys.executable, pp, "rank", str(d), "--apart", "100"], capture_output=True, text=True)
     assert r.returncode == 0 and "1 of them at least 100 voxels apart" in r.stdout, r.stdout + r.stderr
+
+
+def test_min_area_drops_slivers_before_their_maps_are_scored(tmp_path, monkeypatch):
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i, area in enumerate((0.5, 0.01, 0.6, 0.02)):                    # two patches, two edge slivers
+        save(str(d / f"p{i:04d}_a.png"), blobs([(64, 64), (192, 192)])); save(str(d / f"p{i:04d}_b.png"), blank())
+        rows.append(f"{i}\t{100 * i}\t20\t30\tok\t0.9\t{area}\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows))
+    scored, real = [], runs._score
+    monkeypatch.setattr(runs, "_score", lambda base, u: scored.append(os.path.basename(base)) or real(base, u))
+    P = runs.patches([str(d)], min_area=0.1)
+    assert sorted(p["id"].split("-")[-1] for p in P) == ["0", "2"]
+    assert sorted(scored) == ["p0000", "p0002"], scored                     # the slivers' maps were never read
+    scored.clear(); assert len(runs.patches([str(d)])) == 4 and len(scored) == 4

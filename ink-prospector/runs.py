@@ -110,7 +110,8 @@ def _score(base, u):
     return _remember(_TS, _key((fa, fb), u), lambda: textscore.score(fa, fb, u))
 def patches(paths, um=None, min_area=0.0):
     """Usable patches of all folders, best text score first. Each: dict with id, dir, base path, scores.
-    min_area (cm2) drops patches with less read surface, such as slivers at a sheet's edge, whose scores are noisy."""
+    min_area (cm2) drops patches with less read surface, such as slivers at a sheet's edge, whose scores
+    are noisy. Their maps are not read or scored at all, so a high --min-area on a big run is also faster."""
     rows = []; dirs = scan_dirs(paths)
     multi = len({os.path.dirname(d.rstrip("/")) for d in dirs if os.path.basename(d.rstrip("/")).startswith("shard-")}) > 1
     for d in dirs:
@@ -123,11 +124,13 @@ def patches(paths, um=None, min_area=0.0):
         for r in scores(d):
             base = os.path.join(d, f"p{int(r['id']):04d}")
             if r["status"] != "ok" or r["id"] in seen or not os.path.exists(base + "_a.png") or r["frac_a"] == r["frac_b"]: continue
-            seen.add(r["id"]); s, ta, tb = _score(base, u)
+            seen.add(r["id"])
+            if float(r["area_cm2"]) < min_area: continue                  # sliver: drop before reading its maps, not after
+            s, ta, tb = _score(base, u)
             rows.append(dict(id=f"{tag}-{int(r['id'])}", dir=d, base=base, um=u, seed=[int(float(r[k])) for k in ("seed_z", "seed_y", "seed_x")],
                              tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
                              src=src.get(r["id"], "")))
-    return sorted((r for r in rows if r["area"] >= min_area), key=lambda r: -r["ts"])
+    return sorted(rows, key=lambda r: -r["ts"])
 def within(P, box):
     """The patches whose seed (z y x) lies in box = z0 z1 y0 y1 x0 x1 (low edges in, high edges out), order kept."""
     z0, z1, y0, y1, x0, x1 = box
