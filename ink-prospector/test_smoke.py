@@ -1,6 +1,6 @@
 """Smoke tests for the Ink Prospector tool. No network. Run from this folder: python -m pytest -q
 """
-import csv, os
+import csv, json, os
 import numpy as np
 from PIL import Image
 import textscore
@@ -122,3 +122,23 @@ def test_rank_within_keeps_only_seeds_in_the_box(tmp_path):
                         "--tsv", str(tmp_path / "t.tsv")], capture_output=True, text=True)
     assert r.returncode == 0 and "1 usable patches with seeds in the --within box (of 3)" in r.stdout, r.stdout + r.stderr
     T = list(csv.DictReader(open(tmp_path / "t.tsv"), delimiter="\t")); assert len(T) == 1 and T[0]["seed_z"] == "500"
+
+
+def test_viewer_within_shows_only_seeds_in_the_box(tmp_path):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i, z in enumerate((100, 500, 900)):
+        save(str(d / f"p{i:04d}_a.png"), blobs([(64, 64), (192, 192)][: 1 + i % 2])); save(str(d / f"p{i:04d}_b.png"), blank())
+        np.savez(str(d / f"p{i:04d}.npz"), P=np.full((4, 4, 3), float(z)), ok=np.ones((4, 4), bool), n0=np.array([1.0, 0, 0]))
+        rows.append(f"{i}\t{z}\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows))
+    here = os.path.dirname(os.path.abspath(__file__)); v = tmp_path / "v"
+    r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "viewer", str(d), "--out", str(v), "--full", "0",
+                        "--within", "400", "1000", "0", "100", "0", "100"], capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout + r.stderr
+    D = json.load(open(v / "data.json")); assert sorted(p["seed"][0] for p in D["patches"]) == [500, 900], D["patches"]
+    r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "viewer", str(d), "--out", str(tmp_path / "w"), "--full", "0",
+                        "--within", "0", "50", "0", "100", "0", "100"], capture_output=True, text=True)
+    assert r.returncode != 0 and "with seeds in the --within box" in r.stderr

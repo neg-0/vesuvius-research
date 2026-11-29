@@ -1,10 +1,11 @@
 """Build the viewer page for scan folders: <out>/index.html, data.json, atlas.jpg (and atlas-1.jpg, ... for big runs).
 
-usage: build_viewer.py <out> <title> <scan_or_run_dir> [...] [--known x.tif y.tif z.tif r0 r1 c0 c1 label] [--full N] [--min-area CM2]
+usage: build_viewer.py <out> <title> <scan_or_run_dir> [...] [--known x.tif y.tif z.tif r0 r1 c0 c1 label] [--full N] [--min-area CM2] [--within Z0 Z1 Y0 Y1 X0 X1]
 --known marks a surface with known text (tifxyz grid, optional row/col window) and tags patches lying on it.
 --full N copies the full-size ink maps of the N best patches (default 50, 0 for none) to <out>/full/, and the detail
 panel links them; the atlas only holds 256 px thumbnails.
 --min-area CM2 leaves out patches with less read surface (as prospect.py rank --min-area).
+--within keeps only patches whose seed lies in that voxel box (as prospect.py rank --within): a viewer of one spot.
 """
 import sys, os, json, shutil, numpy as np
 from PIL import Image
@@ -16,8 +17,12 @@ def main(argv):
     if "--full" in rest: k = rest.index("--full"); full = int(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     min_area = 0.0
     if "--min-area" in rest: k = rest.index("--min-area"); min_area = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
+    box = None
+    if "--within" in rest: k = rest.index("--within"); box = [int(v) for v in rest[k + 1:k + 7]]; rest = rest[:k] + rest[k + 7:]
     if "--known" in rest: k = rest.index("--known"); known = rest[k + 1:]; rest = rest[:k]
-    runs.check_runs(rest); P = runs.patches(rest, min_area=min_area); assert P, "no usable patches"
+    runs.check_runs(rest); P = runs.patches(rest, min_area=min_area)
+    if box: P = runs.within(P, box)
+    assert P, "no usable patches" + (" with seeds in the --within box" if box else "")
     os.makedirs(out, exist_ok=True); tree = None; kp = []; klabel = ""
     if known:
         import tifffile
