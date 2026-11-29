@@ -143,6 +143,8 @@ def patches(paths, um=None, min_area=0.0, box=None, counts=None, jobs=1):
                          tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
                          src=where))
     return sorted(rows, key=lambda r: -r["ts"])
+def check_jobs(jobs):
+    if jobs < 1: sys.exit(f"--jobs {jobs}: give 1 or more processes")
 def _score_many(items, jobs):
     """Fill the score memory for (base, um) items it does not hold yet, in jobs processes (a cold whole-scroll run)."""
     from concurrent.futures import ProcessPoolExecutor

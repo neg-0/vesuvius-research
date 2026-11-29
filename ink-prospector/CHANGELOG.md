@@ -42,6 +42,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
   same list, and a spot of a big run is scored alone (800 patches, box holding 80: 4.5 s to 0.5 s median of 3, cold cache).
 - `rank --jobs N` scores a run read for the first time in N processes, with the same list (800 patches on 4 cores: 4.0 s to
   1.1 s median of 3); `runs.patches(..., jobs=N)` for scripts.
+- `viewer --jobs N` and `vc_export.py --jobs N` score in N processes too, with the same page and hits; `--jobs 0` is refused
+  before anything is written.
 
 ## 0.1.0 (2026-11-28)
 
