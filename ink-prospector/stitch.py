@@ -15,7 +15,7 @@ from scipy.spatial import cKDTree
 from scipy import ndimage as ndi
 args = sys.argv[1:]; top = 30
 if "--top" in args: i = args.index("--top"); top = int(args[i + 1]); del args[i:i + 2]
-out = args[0]; os.makedirs(out, exist_ok=True); P = runs.patches(args[1:])
+out = args[0]; runs.check_runs(args[1:]); os.makedirs(out, exist_ok=True); P = runs.patches(args[1:])
 for p in P:
     g = np.load(p["base"] + ".npz"); p["P"], p["ok"], p["n0"] = g["P"].astype(np.float32), g["ok"], g["n0"]; p["c"] = p["P"][p["ok"]].mean(0)
     p["ij"] = np.argwhere(p["ok"]); p["tree"] = cKDTree(p["P"][p["ok"]])
