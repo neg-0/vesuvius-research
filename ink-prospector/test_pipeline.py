@@ -246,6 +246,17 @@ def test_stitch_within_joins_only_the_spot(tmp_path):
     r = subprocess.run([sys.executable, os.path.join(HERE, "stitch.py"), str(tmp_path / "none"), *R, "--within", "0", "100", *box[2:]], capture_output=True, text=True)
     assert r.returncode != 0 and "with seeds in the --within box" in r.stderr and not (tmp_path / "none").exists()
 
+def test_score_tifxyz_bad_crop_tile_or_scroll_stop_before_out_is_made(tmp_path):
+    import score_tifxyz
+    out = str(tmp_path / "out"); base = [str(tmp_path / "seg"), "--out", out, "--ct", "x.zarr"]
+    for extra, msg in ((["--crop", "50", "10", "0", "20"], "--crop 50 10 0 20"), (["--crop", "0", "10", "-5", "20"], "0 <= c0 < c1"),
+                       (["--tile", "1"], "--tile 1: need at least 2")):
+        with pytest.raises(SystemExit) as e: score_tifxyz.main(base + extra)
+        assert msg in str(e.value), e.value
+    with pytest.raises(SystemExit) as e: score_tifxyz.main([str(tmp_path / "seg"), "--out", out, "--scroll", "PHerc9999"])
+    assert "unknown scroll 'PHerc9999'" in str(e.value) and "PHerc0306B" in str(e.value)
+    assert not os.path.exists(out)
+
 def test_score_tifxyz_tiles_cover_a_sheet_once(tmp_path):
     # Tiles share an edge row/column, so their densified patches abut: together they cover the sheet exactly once.
     import score_tifxyz
