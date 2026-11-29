@@ -235,6 +235,17 @@ def test_vc_export_within_hands_over_only_the_spot(tmp_path):
     r = subprocess.run([sys.executable, os.path.join(HERE, "vc_export.py"), str(tmp_path / "vc2"), *R, "--within", "0", "100", "0", "5000", "0", "5000"], capture_output=True, text=True)
     assert r.returncode != 0 and "with seeds in the --within box" in r.stderr
 
+def test_stitch_within_joins_only_the_spot(tmp_path):
+    for run, z0 in (("runA", 500), ("runB", 700)):                                      # two spots, each a sheet of two overlapping patches
+        for pid in (1, 2): _fake_run(str(tmp_path / run / "shard-0"), pid, z0, [(64, 64), (64, 192), (192, 64), (192, 192)][:pid + 2])
+    R = [str(tmp_path / "runA"), str(tmp_path / "runB")]; box = ["600", "800", "0", "5000", "0", "5000"]
+    subprocess.check_call([sys.executable, os.path.join(HERE, "prospect.py"), "stitch", *R, "--out", str(tmp_path / "st"), "--within", *box])
+    S = json.load(open(tmp_path / "st" / "sheets.json")); assert [sorted(s["patches"]) for s in S] == [["runB-s0-1", "runB-s0-2"]]
+    subprocess.check_call([sys.executable, os.path.join(HERE, "prospect.py"), "stitch", *R, "--out", str(tmp_path / "all")])
+    assert len(json.load(open(tmp_path / "all" / "sheets.json"))) == 2                       # without it, both spots
+    r = subprocess.run([sys.executable, os.path.join(HERE, "stitch.py"), str(tmp_path / "none"), *R, "--within", "0", "100", *box[2:]], capture_output=True, text=True)
+    assert r.returncode != 0 and "with seeds in the --within box" in r.stderr and not (tmp_path / "none").exists()
+
 def test_score_tifxyz_tiles_cover_a_sheet_once(tmp_path):
     # Tiles share an edge row/column, so their densified patches abut: together they cover the sheet exactly once.
     import score_tifxyz
