@@ -150,7 +150,8 @@ def _letters(fs, um):
 def status(paths):
     """Progress of score_tifxyz folders: per folder done/expected, missing ids and how many rows of each status
     (ok read, noct off the scan, small, ...), then per set of shards
-    made from the same surfaces, the ids no folder has (a shard never run, or cut off). Folders without a
+    made from the same surfaces, the ids no folder has (a shard never run, or cut off) and, from the set's mean seconds
+    per patch, about how long the fullest shard has left if every shard runs side by side. Folders without a
     job count in run.json (older runs, scan.py runs) report done only. `prospect.py scan` runs count their lattice seeds
     (from box and spacing in run.json, as scan.py lays them) and take the shard from the shard-i folder name."""
     rows, sets = [], {}
@@ -171,9 +172,14 @@ def status(paths):
                          missing=miss, shard=f"{si}/{sn}", kinds=dict(sorted(kinds.items(), key=lambda t: -t[1])), secs=secs,
                          left_s=secs / len(T) * len(miss) if miss and T and secs > 0 else None))   # this folder's pace so far
         if n is not None:
-            k = json.dumps([m.get("surfaces"), m.get("crop"), m.get("tile"), m.get("box"), m.get("spacing"), n, sn]); s = sets.setdefault(k, dict(jobs=n, n=sn, ids=set(), shards=set(), dirs=[]))
-            s["ids"] |= ids; s["shards"].add(si); s["dirs"].append(d)
-    groups = [dict(jobs=s["jobs"], shards=s["n"], have=sorted(s["shards"]), missing=sorted(set(range(s["jobs"])) - s["ids"]), dirs=s["dirs"]) for s in sets.values()]
+            k = json.dumps([m.get("surfaces"), m.get("crop"), m.get("tile"), m.get("box"), m.get("spacing"), n, sn]); s = sets.setdefault(k, dict(jobs=n, n=sn, ids=set(), shards=set(), dirs=[], secs=0.0, rows=0))
+            s["ids"] |= ids; s["shards"].add(si); s["dirs"].append(d); s["secs"] += secs; s["rows"] += len(T)
+    groups = []
+    for s in sets.values():
+        miss = sorted(set(range(s["jobs"])) - s["ids"]); pace = s["secs"] / s["rows"] if s["rows"] and s["secs"] > 0 else None
+        per = [sum(1 for i in miss if i % s["n"] == k) for k in range(s["n"])]   # shards run side by side: the fullest one sets the time
+        groups.append(dict(jobs=s["jobs"], shards=s["n"], have=sorted(s["shards"]), missing=miss, dirs=s["dirs"],
+                           left_s=pace * max(per) if miss and pace else None))
     return rows, groups
 LCOLS = ("letter_score", "letters", "fails")
 COLS = ("rank", "id", "text_score", "side", "bright_a", "bright_b", "area_cm2", "tracked", "seed_z", "seed_y", "seed_x", "um", "src", "png")

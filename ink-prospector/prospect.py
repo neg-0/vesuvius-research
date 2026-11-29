@@ -86,7 +86,8 @@ def main():
         for g in groups:
             gone = sorted(set(range(g["shards"])) - set(g["have"]))
             print(f"set of {g['jobs']} patches in {g['shards']} shard(s): " + ("complete" if not g["missing"] else f"{len(g['missing'])} missing ({short(g['missing'])})")
-                  + (f"; no folder for shard(s) {', '.join(map(str, gone))}" if gone else ""))
+                  + (f"; no folder for shard(s) {', '.join(map(str, gone))}" if gone else "")
+                  + (f"; about {hms(g['left_s'])} left with the shards side by side at the set's pace" if g.get("left_s") else ""))
         sys.exit(1 if any(g["missing"] for g in groups) or any(r["missing"] for r in rows) else 0)
     if a.cmd == "spread":
         s = scroll(a); sys.exit(run("spread.py", s["ct"], s["m7"], ab(a.out), *a.seed, a.half_nodes, "fwd" if a.side == "a" else "rev", s.get("ct_level", 0)))

@@ -558,6 +558,20 @@ def test_live_demo_page_is_the_current_viewer():
     assert open(os.path.join(HERE, "demo", "index.html")).read() == open(os.path.join(HERE, "viewer", "index.html")).read()
 
 
+def test_status_estimates_the_set_time_left_with_shards_side_by_side(tmp_path):
+    import runs
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    ok = lambda i: "\t".join([str(i), "1", "2", "3", "ok"] + ["0.5000"] * 8 + ["100.0"]) + "\n"
+    D = []
+    for k, ids in ((0, (0, 3)), (1, (1,))):                                      # 9 tiles in 3 shards; shard 2 never started
+        d = tmp_path / f"s{k}"; d.mkdir(); D.append(str(d))
+        json.dump(dict(surfaces=["sheet"], tile=8, jobs=9, shard=f"{k}/3"), open(d / "run.json", "w"))
+        open(d / "scores.tsv", "w").write(H + "".join(ok(i) for i in ids))
+    _, G = runs.status(D); g = G[0]
+    assert g["missing"] == [2, 4, 5, 6, 7, 8] and abs(g["left_s"] - 300.0) < 1e-9     # shard 2 has 3 left at 100 s each
+    out = subprocess.run([sys.executable, os.path.join(HERE, "prospect.py"), "status", *D], capture_output=True, text=True)
+    assert "no folder for shard(s) 2; about 5 min left with the shards side by side" in out.stdout, out.stdout
+
 def test_status_estimates_time_left_from_the_folder_pace(tmp_path):
     import runs
     H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
