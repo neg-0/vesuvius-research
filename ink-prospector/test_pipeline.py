@@ -295,6 +295,17 @@ def test_missing_or_bad_flag_values_stop_with_a_message_not_a_traceback(tmp_path
     r = py("build_viewer.py", str(tmp_path / "o5"), "t", *R, "--within", "0", "1", "0", "1", "0", "1")   # empty box: a message, not an assert
     assert r.returncode != 0 and "no usable patches" in r.stderr and "Traceback" not in r.stderr, r.stderr
 
+def test_missing_arguments_or_unknown_options_print_usage_and_write_nothing(tmp_path):
+    _fake_run(str(tmp_path / "runA" / "shard-0"), 1, 500, [(64, 64), (64, 192)]); R = [str(tmp_path / "runA")]
+    py = lambda *c: subprocess.run([sys.executable, os.path.join(HERE, c[0]), *c[1:]], capture_output=True, text=True)
+    for c, msg in ((("stitch.py",), "usage: stitch.py"), (("stitch.py", str(tmp_path / "o1")), "usage: stitch.py"),   # no run: used to make an empty o1
+                   (("stitch.py", str(tmp_path / "o2"), *R, "--topp", "3"), "unknown option --topp"),
+                   (("build_viewer.py",), "usage: build_viewer.py"), (("build_viewer.py", str(tmp_path / "o3"), "t"), "usage: build_viewer.py"),
+                   (("build_viewer.py", str(tmp_path / "o4"), "t", *R, "--ful", "2"), "unknown option --ful")):
+        r = py(*c); assert r.returncode != 0 and msg in r.stderr and "Traceback" not in r.stderr, (c, r.stderr)
+    assert not any((tmp_path / f"o{i}").exists() for i in range(1, 5))
+    subprocess.check_call([sys.executable, os.path.join(HERE, "build_viewer.py"), str(tmp_path / "v"), "t", *R, "--full", "0"])   # still builds
+
 def test_negative_counts_are_refused_before_anything_is_written(tmp_path):
     # A negative -n / --top / --full sliced the best-first list from its end (all patches but the last N), silently.
     for run, z0 in (("runA", 500), ("runB", 900)):
