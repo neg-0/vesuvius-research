@@ -143,6 +143,19 @@ def patches(paths, um=None, min_area=0.0, box=None, counts=None, jobs=1):
                          tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
                          src=where))
     return sorted(rows, key=lambda r: -r["ts"])
+def take(args, flag, conv=int, n=1, default=None):
+    """Remove flag and its n values from the argument list args (in place) and return them converted (a list when n > 1),
+    or default when flag is absent. A missing or unreadable value stops with a one-line message, not a traceback."""
+    if flag not in args: return default
+    i = args.index(flag); vals = args[i + 1:i + 1 + n]
+    vals = vals[:next((k for k, v in enumerate(vals) if v.startswith("--")), len(vals))]   # stop at the next flag
+    try:
+        if len(vals) < n: raise ValueError
+        out = [conv(v) for v in vals]
+    except ValueError:
+        sys.exit(f"{flag}: give {n} {'number' if n == 1 else 'numbers'}" + (f" (got {' '.join(vals)})" if vals else ""))
+    del args[i:i + 1 + n]
+    return out if n > 1 else out[0]
 def check_count(flag, n, least=1):
     """Stop on a count below least: a negative N would otherwise slice from the end of the best-first list (all but N)."""
     if n < least: sys.exit(f"{flag} {n}: give {least} or more")
