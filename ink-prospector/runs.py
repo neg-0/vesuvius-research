@@ -36,6 +36,13 @@ def scan_dirs(paths):
 def not_runs(paths):
     """The paths with no scores.tsv in them or in a shard-*/ below, such as a mistyped run folder."""
     return [p for p in paths if not scan_dirs([p])]
+def check_runs(paths):
+    """Name each path that holds no scan on stderr; if none of them does, stop (a typo, not an empty run). Shared by
+    `prospect.py rank/status/stitch/viewer`, build_viewer.py and vc_export.py, so every reader of run folders says so."""
+    import sys
+    bad = not_runs(paths)
+    for b in bad: print(f"no scores.tsv in {b} or its shard-*/ folders: not a scan run", file=sys.stderr)
+    if bad and len(bad) == len(paths): sys.exit(f"nothing to read in {len(bad)} folder(s)")
 def scores(d):
     """The whole rows of a folder's scores.tsv as dicts. A last row cut off mid-write (no newline yet) is left out, so a
     job killed while writing it counts that patch as not done, as scan.py's resume does."""

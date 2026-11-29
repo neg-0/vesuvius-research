@@ -37,6 +37,7 @@ def main(argv=None):
     ap.add_argument("--every", type=int, default=5); ap.add_argument("--m7", help="surface prediction zarr for grow.sh (default: from run.json)")
     ap.add_argument("--generations", type=int, default=40)
     a = ap.parse_args(argv)
+    runs.check_runs([os.path.abspath(r) for r in a.run])
     P = runs.patches([os.path.abspath(r) for r in a.run], min_area=a.min_area)[:a.n]
     if not P: sys.exit("no usable patches")
     m7 = a.m7 or runs.meta(P[0]["dir"]).get("m7", "")

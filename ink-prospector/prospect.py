@@ -22,10 +22,7 @@ def scroll(a):
     return s
 def run(script, *args): return subprocess.call([sys.executable, os.path.join(HERE, script), *map(str, args)], cwd=HOME)
 def check_runs(runs, paths):
-    """A run folder that holds no scan is named on stderr; if none of them does, stop (a typo, not an empty run)."""
-    bad = runs.not_runs(paths)
-    for b in bad: print(f"no scores.tsv in {b} or its shard-*/ folders: not a scan run", file=sys.stderr)
-    if bad and len(bad) == len(paths): sys.exit(f"nothing to read in {len(bad)} folder(s)")
+    runs.check_runs(paths)                                               # names typos on stderr, stops if all are
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sys.path.insert(0, HERE); import release_notes

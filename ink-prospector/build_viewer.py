@@ -17,7 +17,7 @@ def main(argv):
     min_area = 0.0
     if "--min-area" in rest: k = rest.index("--min-area"); min_area = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     if "--known" in rest: k = rest.index("--known"); known = rest[k + 1:]; rest = rest[:k]
-    P = runs.patches(rest, min_area=min_area); assert P, "no usable patches"
+    runs.check_runs(rest); P = runs.patches(rest, min_area=min_area); assert P, "no usable patches"
     os.makedirs(out, exist_ok=True); tree = None; kp = []; klabel = ""
     if known:
         import tifffile
