@@ -138,7 +138,8 @@ def apart(P, dist):
     """Greedy non-maximum suppression on seeds: walk P best first and keep a patch only if its seed is at least dist
     voxels from every seed kept so far, so neighbouring tiles of one bright spot count once in a hit list. Kept seeds
     are bucketed in a grid of dist-sized cells, so each patch checks only the 27 cells around it."""
-    if not dist or dist <= 0: return list(P)
+    if not (dist > 0 and dist != float("inf")):                            # 0, a minus sign or nan would keep every tile
+        sys.exit(f"--apart {dist:g}: give a distance in voxels above 0, e.g. --apart 300")
     grid, keep = {}, []
     for p in P:
         z, y, x = (float(v) for v in p["seed"]); c = (int(z // dist), int(y // dist), int(x // dist))

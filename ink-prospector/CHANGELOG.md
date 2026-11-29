@@ -35,6 +35,7 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 - `vc_export.py --apart VOXELS` hands VC3D one hit per spot, applied before `-n` so the top N are N different places.
 - `viewer --apart VOXELS` (and `build_viewer.py --apart`) shows one patch per spot, so a page of a whole-scroll run is not
   filled by the neighbouring tiles of its best spot.
+- `--apart` of 0, below 0 or nan is refused with a message (rank, viewer, `vc_export.py`) instead of silently keeping every tile.
 
 ## 0.1.0 (2026-11-28)
 

@@ -42,7 +42,7 @@ def main(argv=None):
     runs.check_runs([os.path.abspath(r) for r in a.run])
     P = runs.patches([os.path.abspath(r) for r in a.run], min_area=a.min_area)
     if a.within: P = runs.within(P, a.within)
-    if a.apart: P = runs.apart(P, a.apart)                                  # before -n, so the top N are N spots
+    if a.apart is not None: P = runs.apart(P, a.apart)                                  # before -n, so the top N are N spots
     P = P[:a.n]
     if not P: sys.exit("no usable patches" + (" with seeds in the --within box" if a.within else ""))
     m7 = a.m7 or runs.meta(P[0]["dir"]).get("m7", "")

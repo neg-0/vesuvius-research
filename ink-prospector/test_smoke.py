@@ -2,6 +2,7 @@
 """
 import csv, json, os
 import numpy as np
+import pytest
 from PIL import Image
 import textscore
 import runs
@@ -181,7 +182,8 @@ def test_rank_apart_lists_one_patch_per_spot(tmp_path):
     (d / "scores.tsv").write_text(H + "".join(rows))
     P = runs.patches([str(d)])
     assert [p["seed"][0] for p in runs.apart(P, 50)] == [p["seed"][0] for p in P if p["seed"][0] != 130]   # the weaker 130 drops
-    assert runs.apart(P, 0) == P and len(runs.apart(P, 10)) == 3
+    assert len(runs.apart(P, 10)) == 3
+    with pytest.raises(SystemExit): runs.apart(P, 0)                      # 0 would keep every tile: refused, not ignored
     here = os.path.dirname(os.path.abspath(__file__))
     r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "rank", str(d), "--apart", "50"], capture_output=True, text=True)
     assert r.returncode == 0 and "3 usable patches, 2 of them at least 50 voxels apart" in r.stdout, r.stdout + r.stderr
@@ -203,3 +205,20 @@ def test_viewer_apart_shows_one_patch_per_spot(tmp_path):
     assert r.returncode == 0, r.stdout + r.stderr
     Z = sorted(p["seed"][0] for p in json.load(open(v / "data.json"))["patches"])
     assert len(Z) == 2 and Z[1] == 900 and Z[0] in (500, 520), Z
+
+
+def test_apart_of_zero_or_below_is_refused_not_ignored(tmp_path):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    save(str(d / "p0000_a.png"), blobs([(64, 64)])); save(str(d / "p0000_b.png"), blank())
+    np.savez(str(d / "p0000.npz"), P=np.full((4, 4, 3), 500.0), ok=np.ones((4, 4), bool), n0=np.array([1.0, 0, 0]))
+    (d / "scores.tsv").write_text(H + "0\t500\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    here = os.path.dirname(os.path.abspath(__file__)); pp = os.path.join(here, "prospect.py")
+    for cmd in (["rank", str(d), "--apart", "0"], ["rank", str(d), "--apart=-5"], ["rank", str(d), "--apart", "nan"],
+                ["viewer", str(d), "--out", str(tmp_path / "v"), "--full", "0", "--apart", "0"]):
+        r = subprocess.run([sys.executable, pp, *cmd], capture_output=True, text=True)
+        assert r.returncode != 0 and "above 0" in r.stderr, (cmd, r.stdout + r.stderr)
+    assert not (tmp_path / "v").exists()
+    r = subprocess.run([sys.executable, pp, "rank", str(d), "--apart", "100"], capture_output=True, text=True)
+    assert r.returncode == 0 and "1 of them at least 100 voxels apart" in r.stdout, r.stdout + r.stderr

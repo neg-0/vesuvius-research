@@ -21,12 +21,12 @@ def main(argv):
     if "--min-area" in rest: k = rest.index("--min-area"); min_area = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     box = None
     if "--within" in rest: k = rest.index("--within"); box = [int(v) for v in rest[k + 1:k + 7]]; rest = rest[:k] + rest[k + 7:]
-    apart = 0.0
+    apart = None
     if "--apart" in rest: k = rest.index("--apart"); apart = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     if "--known" in rest: k = rest.index("--known"); known = rest[k + 1:]; rest = rest[:k]
     runs.check_runs(rest); P = runs.patches(rest, min_area=min_area)
     if box: P = runs.within(P, box)
-    if apart: P = runs.apart(P, apart)
+    if apart is not None: P = runs.apart(P, apart)
     assert P, "no usable patches" + (" with seeds in the --within box" if box else "")
     os.makedirs(out, exist_ok=True); tree = None; kp = []; klabel = ""
     if known:
