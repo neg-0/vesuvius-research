@@ -276,7 +276,10 @@ def test_rank_jobs_scores_in_processes_with_the_same_list(tmp_path):
     out = [subprocess.run([sys.executable, pp, "rank", str(d), *j], capture_output=True, text=True) for j in ([], ["--jobs", "3"])]
     assert out[0].returncode == 0 and out[0].stdout == out[1].stdout, out[1].stdout + out[1].stderr
     r = subprocess.run([sys.executable, pp, "rank", str(d), "--jobs", "0"], capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout == out[0].stdout, r.stderr          # 0 = one process per CPU core, same list
+    r = subprocess.run([sys.executable, pp, "rank", str(d), "--jobs", "-1"], capture_output=True, text=True)
     assert r.returncode != 0 and "1 or more" in r.stderr
+    assert runs.check_jobs(0) == (os.cpu_count() or 1) and runs.check_jobs(3) == 3
 
 
 def test_rank_letters_jobs_write_the_same_table(tmp_path):

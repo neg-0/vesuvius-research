@@ -36,11 +36,11 @@ def main(argv=None):
     ap.add_argument("--min-area", type=float, default=0.0, help="skip patches with less than this many cm2 read (edge slivers)")
     ap.add_argument("--within", type=int, nargs=6, metavar=("Z0", "Z1", "Y0", "Y1", "X0", "X1"), help="export only patches whose seed lies in this voxel box (one lead spot of a big run)")
     ap.add_argument("--apart", type=float, metavar="VOXELS", help="hand over a patch only if its seed is this far from every better one handed over (one per spot, as prospect.py rank --apart)")
-    ap.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes (as prospect.py rank --jobs)")
+    ap.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes (as prospect.py rank --jobs; 0 = one per CPU core)")
     ap.add_argument("--every", type=int, default=5); ap.add_argument("--m7", help="surface prediction zarr for grow.sh (default: from run.json)")
     ap.add_argument("--generations", type=int, default=40)
     a = ap.parse_args(argv)
-    runs.check_jobs(a.jobs); runs.check_runs([os.path.abspath(r) for r in a.run])
+    a.jobs = runs.check_jobs(a.jobs); runs.check_runs([os.path.abspath(r) for r in a.run])
     P = runs.patches([os.path.abspath(r) for r in a.run], min_area=a.min_area, box=a.within, jobs=a.jobs)
     if a.apart is not None: P = runs.apart(P, a.apart)                                  # before -n, so the top N are N spots
     P = P[:a.n]

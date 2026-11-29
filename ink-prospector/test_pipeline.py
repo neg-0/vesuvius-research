@@ -253,8 +253,10 @@ def test_stitch_jobs_joins_the_same_sheets(tmp_path):
     for j in ("1", "3"): subprocess.check_call([sys.executable, os.path.join(HERE, "prospect.py"), "stitch", *R, "--out", str(tmp_path / f"st{j}"), "--jobs", j])
     assert open(tmp_path / "st1" / "sheets.json").read() == open(tmp_path / "st3" / "sheets.json").read()
     assert sorted(os.listdir(tmp_path / "st1")) == sorted(os.listdir(tmp_path / "st3"))
-    r = subprocess.run([sys.executable, os.path.join(HERE, "stitch.py"), str(tmp_path / "st0"), *R, "--jobs", "0"], capture_output=True, text=True)
-    assert r.returncode != 0 and "1 or more" in r.stderr and not (tmp_path / "st0").exists()
+    subprocess.check_call([sys.executable, os.path.join(HERE, "stitch.py"), str(tmp_path / "st0"), *R, "--jobs", "0"])   # 0 = all cores
+    assert open(tmp_path / "st1" / "sheets.json").read() == open(tmp_path / "st0" / "sheets.json").read()
+    r = subprocess.run([sys.executable, os.path.join(HERE, "stitch.py"), str(tmp_path / "stx"), *R, "--jobs", "-1"], capture_output=True, text=True)
+    assert r.returncode != 0 and "1 or more" in r.stderr and not (tmp_path / "stx").exists()
 
 def test_score_tifxyz_bad_crop_tile_or_scroll_stop_before_out_is_made(tmp_path):
     import score_tifxyz
@@ -286,7 +288,7 @@ def test_vc_export_and_viewer_jobs_give_the_same_hits(tmp_path):
         subprocess.check_call([sys.executable, os.path.join(HERE, "prospect.py"), "viewer", *R, "--out", str(tmp_path / f"v{j}"), "--full", "0", "--jobs", j])
     assert sorted(os.listdir(tmp_path / "vc1" / "paths")) == sorted(os.listdir(tmp_path / "vc3" / "paths"))
     assert open(tmp_path / "v1" / "data.json").read() == open(tmp_path / "v3" / "data.json").read()
-    for cmd in (["vc_export.py", str(tmp_path / "vc0"), *R, "--jobs", "0"], ["build_viewer.py", str(tmp_path / "v0"), "t", *R, "--jobs", "0"]):
+    for cmd in (["vc_export.py", str(tmp_path / "vc0"), *R, "--jobs", "-1"], ["build_viewer.py", str(tmp_path / "v0"), "t", *R, "--jobs", "-1"]):
         r = subprocess.run([sys.executable, os.path.join(HERE, cmd[0]), *cmd[1:]], capture_output=True, text=True)
         assert r.returncode != 0 and "1 or more" in r.stderr, r.stderr
     assert not (tmp_path / "vc0").exists() and not (tmp_path / "v0").exists()
@@ -475,6 +477,9 @@ def test_letterscore_passes_a_row_and_rejects_haze_blobs_bars(tmp_path, capsys):
     letterscore.main(["--dirs", str(tmp_path / "runs"), "--um", str(um)]); one = capsys.readouterr().out
     letterscore.main(["--dirs", str(tmp_path / "runs"), "--um", str(um), "--jobs", "2"])  # parallel gives the same table
     assert capsys.readouterr().out == one
+    letterscore.main(["--dirs", str(tmp_path / "runs"), "--um", str(um), "--jobs", "0"])  # 0 = one per CPU core
+    assert capsys.readouterr().out == one
+    with pytest.raises(SystemExit, match="1 or more"): letterscore.main(["--dirs", str(tmp_path / "runs"), "--um", str(um), "--jobs", "-1"])
 
 
 def test_bad_shard_exits_before_any_file_is_written(tmp_path):

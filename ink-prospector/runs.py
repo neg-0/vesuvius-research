@@ -144,7 +144,9 @@ def patches(paths, um=None, min_area=0.0, box=None, counts=None, jobs=1):
                          src=where))
     return sorted(rows, key=lambda r: -r["ts"])
 def check_jobs(jobs):
-    if jobs < 1: sys.exit(f"--jobs {jobs}: give 1 or more processes")
+    """The process count to use for --jobs: 0 means one per CPU core; below 0 stops the command."""
+    if jobs < 0: sys.exit(f"--jobs {jobs}: give 1 or more processes, or 0 for one per CPU core")
+    return jobs or (os.cpu_count() or 1)
 def _score_many(items, jobs):
     """Fill the score memory for (base, um) items it does not hold yet, in jobs processes (a cold whole-scroll run)."""
     from concurrent.futures import ProcessPoolExecutor

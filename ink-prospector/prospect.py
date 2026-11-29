@@ -38,16 +38,16 @@ def main():
     p = sub.add_parser("rank"); p.add_argument("run", nargs="+"); p.add_argument("-n", type=int, default=20); p.add_argument("--sheet"); p.add_argument("--tsv", help="write every usable patch, best first, to this table"); p.add_argument("--letters", action="store_true", help="with --tsv: add letterscore.py columns (letter_score, letters, fails)"); p.add_argument("--min-area", type=float, default=0.0, help="leave out patches with less than this many cm2 read")
     p.add_argument("--within", type=int, nargs=6, metavar=("Z0", "Z1", "Y0", "Y1", "X0", "X1"), help="keep only patches whose seed lies in this voxel box, e.g. a lead spot in a whole-scroll run")
     p.add_argument("--apart", type=float, metavar="VOXELS", help="list a patch only if its seed is at least this far from every better one listed (neighbouring tiles of one spot count once)")
-    p.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes (a big run read for the first time)")
+    p.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes (a big run read for the first time; 0 = one per CPU core)")
     p = sub.add_parser("spread"); common(p); p.add_argument("--seed", type=float, nargs=3, required=True); p.add_argument("--side", choices="ab", default="a"); p.add_argument("--half-nodes", type=int, default=320)
     p = sub.add_parser("status"); p.add_argument("run", nargs="+")
     p = sub.add_parser("stitch"); p.add_argument("run", nargs="+"); p.add_argument("--out", required=True); p.add_argument("--top", type=int, default=30)
     p.add_argument("--within", type=int, nargs=6, metavar=("Z0", "Z1", "Y0", "Y1", "X0", "X1"), help="stitch only patches whose seed lies in this voxel box")
-    p.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes")
+    p.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes (0 = one per CPU core)")
     p = sub.add_parser("viewer"); p.add_argument("run", nargs="+"); p.add_argument("--out", required=True); p.add_argument("--title", default=""); p.add_argument("--full", type=int, default=50, help="copy full-size ink maps of the N best patches (0: none)"); p.add_argument("--min-area", type=float, default=0.0, help="leave out patches with less than this many cm2 read")
     p.add_argument("--within", type=int, nargs=6, metavar=("Z0", "Z1", "Y0", "Y1", "X0", "X1"), help="keep only patches whose seed lies in this voxel box")
     p.add_argument("--apart", type=float, metavar="VOXELS", help="show a patch only if its seed is at least this far from every better one shown")
-    p.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes")
+    p.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes (0 = one per CPU core)")
     p.add_argument("--known", nargs="+", help="x.tif y.tif z.tif r0 r1 c0 c1 [label]: surface with known text")
     p = sub.add_parser("auto", add_help=False); p.add_argument("rest", nargs=argparse.REMAINDER)
     p = sub.add_parser("serve"); p.add_argument("--runs", default="runs", help="folder holding the run folders (made if missing)")
@@ -67,7 +67,7 @@ def main():
     if a.cmd == "rank":
         sys.path.insert(0, HERE); import runs
         check_runs(runs, [ab(r) for r in a.run])
-        runs.check_jobs(a.jobs)
+        a.jobs = runs.check_jobs(a.jobs)
         n = {}; P = runs.patches([ab(r) for r in a.run], min_area=a.min_area, box=a.within, counts=n, jobs=a.jobs); n_all = n["all"]
         n_box = len(P)
         if a.apart is not None: P = runs.apart(P, a.apart)
