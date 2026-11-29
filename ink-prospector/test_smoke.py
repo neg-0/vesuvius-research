@@ -167,3 +167,21 @@ def test_unknown_scroll_names_the_close_match_and_the_known_ones(tmp_path):
     r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "spread", "--scroll", "pherc0306b", "--seed", "1", "2", "3",
                         "--out", str(tmp_path / "o")], capture_output=True, text=True)
     assert r.returncode != 0 and "did you mean PHerc0306B?" in r.stderr and "or pass --ct and --m7" in r.stderr, r.stderr
+
+
+
+def test_rank_apart_lists_one_patch_per_spot(tmp_path):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i, (z, nb) in enumerate(((100, 2), (130, 1), (900, 1))):                     # two tiles of one spot, one far away
+        save(str(d / f"p{i:04d}_a.png"), blobs([(64, 64), (192, 192)][:nb])); save(str(d / f"p{i:04d}_b.png"), blank())
+        rows.append(f"{i}\t{z}\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows))
+    P = runs.patches([str(d)])
+    assert [p["seed"][0] for p in runs.apart(P, 50)] == [p["seed"][0] for p in P if p["seed"][0] != 130]   # the weaker 130 drops
+    assert runs.apart(P, 0) == P and len(runs.apart(P, 10)) == 3
+    here = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "rank", str(d), "--apart", "50"], capture_output=True, text=True)
+    assert r.returncode == 0 and "3 usable patches, 2 of them at least 50 voxels apart" in r.stdout, r.stdout + r.stderr

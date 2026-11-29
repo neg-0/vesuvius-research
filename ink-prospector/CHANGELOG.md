@@ -31,6 +31,7 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 - `score_tifxyz.py` checks `--crop`, `--tile` and `--scroll` before making `--out`: a swapped or negative crop, a tile under 2 nodes, or an unknown scroll (now listing the known ones) stops with a message instead of a traceback or an empty run.
 - An unknown `--scroll` (in `prospect.py` and `score_tifxyz.py`) suggests the closest known name, so `pherc0306b` or `PHerc306B` says "did you mean PHerc0306B?", and lists the scrolls in scrolls.json.
 - `status` also estimates a shard set's time left: the fullest shard's missing patches at the set's mean pace, counting shards that never started.
+- `rank --apart VOXELS` lists one patch per spot: a patch is skipped when a better one already listed has its seed closer than that.
 
 ## 0.1.0 (2026-11-28)
 

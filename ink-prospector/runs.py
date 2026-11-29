@@ -134,6 +134,18 @@ def within(P, box):
     if not (z0 < z1 and y0 < y1 and x0 < x1):                             # a swapped pair would silently keep nothing
         sys.exit(f"--within {' '.join(map(str, box))}: give Z0 Z1 Y0 Y1 X0 X1, each low edge below its high edge")
     return [p for p in P if z0 <= p["seed"][0] < z1 and y0 <= p["seed"][1] < y1 and x0 <= p["seed"][2] < x1]
+def apart(P, dist):
+    """Greedy non-maximum suppression on seeds: walk P best first and keep a patch only if its seed is at least dist
+    voxels from every seed kept so far, so neighbouring tiles of one bright spot count once in a hit list. Kept seeds
+    are bucketed in a grid of dist-sized cells, so each patch checks only the 27 cells around it."""
+    if not dist or dist <= 0: return list(P)
+    grid, keep = {}, []
+    for p in P:
+        z, y, x = (float(v) for v in p["seed"]); c = (int(z // dist), int(y // dist), int(x // dist))
+        near = (q for dz in (-1, 0, 1) for dy in (-1, 0, 1) for dx in (-1, 0, 1) for q in grid.get((c[0] + dz, c[1] + dy, c[2] + dx), ()))
+        if any((z - a) ** 2 + (y - b) ** 2 + (x - e) ** 2 < dist * dist for a, b, e in near): continue
+        grid.setdefault(c, []).append((z, y, x)); keep.append(p)
+    return keep
 def letters(p, faces=None):
     """letterscore.py on a patch's saved maps: the ink face against the other. The PNGs are ds4 reads stored as
     (prob - 0.25) / 0.5 x 255, with 0 where the patch is not tracked, so a pixel is 4 voxels. faces names the two
