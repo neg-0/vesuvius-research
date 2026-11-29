@@ -17,7 +17,7 @@ ATLAS_ROWS = 255                                                          # rows
 def main(argv):
     out, title = argv[0], argv[1]; rest = argv[2:]; known = None
     full = 50
-    if "--full" in rest: k = rest.index("--full"); full = int(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
+    if "--full" in rest: k = rest.index("--full"); full = runs.check_count("--full", int(rest[k + 1]), 0); rest = rest[:k] + rest[k + 2:]
     min_area = 0.0
     if "--min-area" in rest: k = rest.index("--min-area"); min_area = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     box = None

@@ -279,6 +279,17 @@ def test_vc_export_apart_hands_over_one_hit_per_spot(tmp_path):
     assert "prospector_runB-s0-1" in os.listdir(tmp_path / "vc2" / "paths")              # without it, B takes a top-2 place
 
 
+def test_negative_counts_are_refused_before_anything_is_written(tmp_path):
+    # A negative -n / --top / --full sliced the best-first list from its end (all patches but the last N), silently.
+    for run, z0 in (("runA", 500), ("runB", 900)):
+        _fake_run(str(tmp_path / run / "shard-0"), 1, z0, [(64, 64), (64, 192), (192, 64)])
+    R = [str(tmp_path / r) for r in ("runA", "runB")]; py = lambda *c: subprocess.run([sys.executable, os.path.join(HERE, c[0]), *c[1:]], capture_output=True, text=True)
+    for c in (("prospect.py", "rank", *R, "-n", "-1"), ("vc_export.py", str(tmp_path / "o1"), *R, "-n", "-1"), ("vc_export.py", str(tmp_path / "o2"), *R, "--every", "0"),
+              ("stitch.py", str(tmp_path / "o3"), *R, "--top", "-2"), ("build_viewer.py", str(tmp_path / "o4"), "t", *R, "--full", "-1")):
+        r = py(*c); assert r.returncode != 0 and "or more" in r.stderr and "Traceback" not in r.stderr, (c, r.stderr)
+    assert not any((tmp_path / f"o{i}").exists() for i in range(1, 5))
+    r = py("prospect.py", "rank", *R, "-n", "0"); assert r.returncode == 0 and "usable patches" in r.stdout, r.stderr      # 0: the summary only
+
 def test_vc_export_and_viewer_jobs_give_the_same_hits(tmp_path):
     for run, z0 in (("runA", 500), ("runB", 520), ("runC", 900)):
         _fake_run(str(tmp_path / run / "shard-0"), 1, z0, [(64, 64), (64, 192), (192, 64), (192, 192)][:{"runA": 4, "runB": 3, "runC": 1}[run]])

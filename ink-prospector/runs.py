@@ -143,6 +143,10 @@ def patches(paths, um=None, min_area=0.0, box=None, counts=None, jobs=1):
                          tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
                          src=where))
     return sorted(rows, key=lambda r: -r["ts"])
+def check_count(flag, n, least=1):
+    """Stop on a count below least: a negative N would otherwise slice from the end of the best-first list (all but N)."""
+    if n < least: sys.exit(f"{flag} {n}: give {least} or more")
+    return n
 def check_jobs(jobs):
     """The process count to use for --jobs: 0 means one per CPU core; below 0 stops the command."""
     if jobs < 0: sys.exit(f"--jobs {jobs}: give 1 or more processes, or 0 for one per CPU core")
