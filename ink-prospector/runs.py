@@ -1,5 +1,5 @@
 """Read the patches of one or more scan folders (a folder with scores.tsv, or a run folder holding shard-*/)."""
-import csv, glob, json, math, os
+import csv, glob, json, math, os, sys
 import textscore
 
 
@@ -122,6 +122,8 @@ def patches(paths, um=None, min_area=0.0):
 def within(P, box):
     """The patches whose seed (z y x) lies in box = z0 z1 y0 y1 x0 x1 (low edges in, high edges out), order kept."""
     z0, z1, y0, y1, x0, x1 = box
+    if not (z0 < z1 and y0 < y1 and x0 < x1):                             # a swapped pair would silently keep nothing
+        sys.exit(f"--within {' '.join(map(str, box))}: give Z0 Z1 Y0 Y1 X0 X1, each low edge below its high edge")
     return [p for p in P if z0 <= p["seed"][0] < z1 and y0 <= p["seed"][1] < y1 and x0 <= p["seed"][2] < x1]
 def letters(p, faces=None):
     """letterscore.py on a patch's saved maps: the ink face against the other. The PNGs are ds4 reads stored as

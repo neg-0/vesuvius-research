@@ -142,3 +142,16 @@ def test_viewer_within_shows_only_seeds_in_the_box(tmp_path):
     r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "viewer", str(d), "--out", str(tmp_path / "w"), "--full", "0",
                         "--within", "0", "50", "0", "100", "0", "100"], capture_output=True, text=True)
     assert r.returncode != 0 and "with seeds in the --within box" in r.stderr
+
+
+
+def test_within_box_with_a_swapped_pair_is_refused_not_empty(tmp_path):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    save(str(d / "p0000_a.png"), blobs([(64, 64)])); save(str(d / "p0000_b.png"), blank())
+    (d / "scores.tsv").write_text(H + "0\t500\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    here = os.path.dirname(os.path.abspath(__file__))
+    r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "rank", str(d), "--within", "1000", "400", "0", "100", "0", "100"], capture_output=True, text=True)
+    assert r.returncode != 0 and "each low edge below its high edge" in r.stderr, r.stdout + r.stderr
+    assert len(runs.within(runs.patches([str(d)]), [400, 1000, 0, 100, 0, 100])) == 1
