@@ -23,7 +23,7 @@ def main(argv):
     box = None
     if "--within" in rest: k = rest.index("--within"); box = [int(v) for v in rest[k + 1:k + 7]]; rest = rest[:k] + rest[k + 7:]
     apart = None; jobs = 1
-    if "--jobs" in rest: k = rest.index("--jobs"); jobs = int(rest[k + 1]); rest = rest[:k] + rest[k + 2:]; runs.check_jobs(jobs)
+    if "--jobs" in rest: k = rest.index("--jobs"); jobs = int(rest[k + 1]); rest = rest[:k] + rest[k + 2:]; jobs = runs.check_jobs(jobs)
     if "--apart" in rest: k = rest.index("--apart"); apart = float(rest[k + 1]); rest = rest[:k] + rest[k + 2:]
     if "--known" in rest: k = rest.index("--known"); known = rest[k + 1:]; rest = rest[:k]
     runs.check_runs(rest); P = runs.patches(rest, min_area=min_area, box=box, jobs=jobs)

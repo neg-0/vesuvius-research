@@ -156,10 +156,12 @@ def names(dirs):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("maps", nargs="*"); ap.add_argument("--dirs", nargs="+"); ap.add_argument("--um", type=float)
-    ap.add_argument("--jobs", type=int, default=1, help="with --dirs: score this many folders at once (processes)")
+    ap.add_argument("--jobs", type=int, default=1, help="with --dirs: score this many folders at once (processes; 0 = one per CPU core)")
     ap.add_argument("--block", type=int, default=4, help="with --dirs and no --um: map pixel = voxel_um x block")
     for k, v in DEFAULTS.items(): ap.add_argument("--" + k.replace("_", "-"), dest=k, type=float, default=v)
     a = ap.parse_args(argv); kw = {k: getattr(a, k) for k in DEFAULTS}; kw["min_row"] = int(kw["min_row"])
+    if a.jobs < 0: sys.exit(f"--jobs {a.jobs}: give 1 or more processes, or 0 for one per CPU core")
+    a.jobs = a.jobs or (os.cpu_count() or 1)
     if a.dirs:
         a.dirs = find_dirs(a.dirs); rows, bad = [], []; label = dict(zip(a.dirs, names(a.dirs)))
         jobs = [(d, a.um, a.block, kw) for d in a.dirs]
