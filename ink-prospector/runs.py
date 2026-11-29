@@ -184,6 +184,17 @@ def letters(p, faces=None):
     fs = [f"{p['base']}_{s}.png" for s in (faces or (p["side"], "b" if p["side"] == "a" else "a"))]
     L = _remember(_LS, _key(fs, p["um"]), lambda: _letters(fs, p["um"]))     # like _score: unchanged maps are not rescored
     return dict(L) if L else L
+def _letters_many(P, jobs):
+    """Fill the letterscore memory for the patches it does not hold yet, in jobs processes."""
+    from concurrent.futures import ProcessPoolExecutor
+    todo = []
+    for p in P:
+        fs = [f"{p['base']}_{s}.png" for s in (p["side"], "b" if p["side"] == "a" else "a")]; k = _key(fs, p["um"])
+        if k not in _LS: todo.append((k, fs, p["um"]))
+    if len(todo) < 2: return
+    with ProcessPoolExecutor(min(jobs, len(todo))) as ex:
+        out = ex.map(_letters, [t[1] for t in todo], [t[2] for t in todo], chunksize=max(1, len(todo) // (8 * jobs)))
+        for (k, _, _), v in zip(todo, out): _remember(_LS, k, lambda v=v: v)
 def _letters(fs, um):
     import numpy as np, letterscore
     from PIL import Image
@@ -226,10 +237,12 @@ def status(paths):
     return rows, groups
 LCOLS = ("letter_score", "letters", "fails")
 COLS = ("rank", "id", "text_score", "side", "bright_a", "bright_b", "area_cm2", "tracked", "seed_z", "seed_y", "seed_x", "um", "src", "png")
-def write_tsv(P, path, with_letters=False):
+def write_tsv(P, path, with_letters=False, jobs=1):
     """All patches, best first, one row each: scores, seed, source tifxyz window and the ink-side PNG, for sorting and
     merging runs in a spreadsheet or script. with_letters adds letterscore.py on each patch's ink face (letter_score,
-    letters, fails; blank where the two faces differ in size)."""
+    letters, fails; blank where the two faces differ in size). jobs > 1 runs letterscore in that many processes first,
+    with the same table."""
+    if with_letters and jobs > 1: _letters_many(P, jobs)
     with open(path, "w") as f:
         f.write("\t".join(COLS + (LCOLS if with_letters else ())) + "\n")
         for i, p in enumerate(P):
