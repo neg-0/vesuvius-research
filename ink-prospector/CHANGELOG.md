@@ -40,6 +40,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
   patches, 3 in 4 slivers, `--min-area 0.1`: 4.3 s to 1.2 s median of 3, cold score cache).
 - `--within` likewise drops patches outside the box before their maps are read (rank, viewer, stitch, `vc_export.py`):
   same list, and a spot of a big run is scored alone (800 patches, box holding 80: 4.5 s to 0.5 s median of 3, cold cache).
+- `rank --jobs N` scores a run read for the first time in N processes, with the same list (800 patches on 4 cores: 4.0 s to
+  1.1 s median of 3); `runs.patches(..., jobs=N)` for scripts.
 
 ## 0.1.0 (2026-11-28)
 

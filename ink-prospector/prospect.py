@@ -38,6 +38,7 @@ def main():
     p = sub.add_parser("rank"); p.add_argument("run", nargs="+"); p.add_argument("-n", type=int, default=20); p.add_argument("--sheet"); p.add_argument("--tsv", help="write every usable patch, best first, to this table"); p.add_argument("--letters", action="store_true", help="with --tsv: add letterscore.py columns (letter_score, letters, fails)"); p.add_argument("--min-area", type=float, default=0.0, help="leave out patches with less than this many cm2 read")
     p.add_argument("--within", type=int, nargs=6, metavar=("Z0", "Z1", "Y0", "Y1", "X0", "X1"), help="keep only patches whose seed lies in this voxel box, e.g. a lead spot in a whole-scroll run")
     p.add_argument("--apart", type=float, metavar="VOXELS", help="list a patch only if its seed is at least this far from every better one listed (neighbouring tiles of one spot count once)")
+    p.add_argument("--jobs", type=int, default=1, help="score the patches in this many processes (a big run read for the first time)")
     p = sub.add_parser("spread"); common(p); p.add_argument("--seed", type=float, nargs=3, required=True); p.add_argument("--side", choices="ab", default="a"); p.add_argument("--half-nodes", type=int, default=320)
     p = sub.add_parser("status"); p.add_argument("run", nargs="+")
     p = sub.add_parser("stitch"); p.add_argument("run", nargs="+"); p.add_argument("--out", required=True); p.add_argument("--top", type=int, default=30)
@@ -64,7 +65,8 @@ def main():
     if a.cmd == "rank":
         sys.path.insert(0, HERE); import runs
         check_runs(runs, [ab(r) for r in a.run])
-        n = {}; P = runs.patches([ab(r) for r in a.run], min_area=a.min_area, box=a.within, counts=n); n_all = n["all"]
+        if a.jobs < 1: sys.exit(f"--jobs {a.jobs}: give 1 or more processes")
+        n = {}; P = runs.patches([ab(r) for r in a.run], min_area=a.min_area, box=a.within, counts=n, jobs=a.jobs); n_all = n["all"]
         n_box = len(P)
         if a.apart is not None: P = runs.apart(P, a.apart)
         print(f"{n_box} usable patches" + (f" with seeds in the --within box (of {n_all})" if a.within else "")

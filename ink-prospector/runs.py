@@ -108,15 +108,17 @@ def _score(base, u):
     serve on a run that is still being written) then rescores only the new or rewritten patches, not all of them."""
     fa, fb = base + "_a.png", base + "_b.png"
     return _remember(_TS, _key((fa, fb), u), lambda: textscore.score(fa, fb, u))
-def patches(paths, um=None, min_area=0.0, box=None, counts=None):
+def patches(paths, um=None, min_area=0.0, box=None, counts=None, jobs=1):
     """Usable patches of all folders, best text score first. Each: dict with id, dir, base path, scores.
     min_area (cm2) drops patches with less read surface, such as slivers at a sheet's edge, whose scores
     are noisy. Their maps are not read or scored at all, so a high --min-area on a big run is also faster.
     box (z0 z1 y0 y1 x0 x1, as within) keeps only patches whose seed lies in it, again before any map is read, so one
-    spot of a whole-scroll run is scored without the rest. counts, a dict, gets "all": the usable patches before box."""
+    spot of a whole-scroll run is scored without the rest. counts, a dict, gets "all": the usable patches before box.
+    jobs > 1 scores the patches not yet remembered in that many processes first; the scores, and so the list, are the
+    same as with one."""
     if box is not None: _check_box(box)
     if counts is not None: counts["all"] = 0
-    rows = []; dirs = scan_dirs(paths)
+    rows = []; todo = []; dirs = scan_dirs(paths)
     multi = len({os.path.dirname(d.rstrip("/")) for d in dirs if os.path.basename(d.rstrip("/")).startswith("shard-")}) > 1
     for d in dirs:
         u = um or meta(d).get("um") or 8.64; seen = set(); tag = os.path.basename(d.rstrip("/")).replace("shard-", "s")
@@ -133,11 +135,23 @@ def patches(paths, um=None, min_area=0.0, box=None, counts=None):
             if counts is not None: counts["all"] += 1
             seed = [int(float(r[k])) for k in ("seed_z", "seed_y", "seed_x")]
             if box is not None and not _in_box(seed, box): continue       # outside the spot: not read either
-            s, ta, tb = _score(base, u)
-            rows.append(dict(id=f"{tag}-{int(r['id'])}", dir=d, base=base, um=u, seed=seed,
-                             tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
-                             src=src.get(r["id"], "")))
+            todo.append((r, d, base, u, tag, src.get(r["id"], ""), seed))
+    if jobs > 1: _score_many([(t[2], t[3]) for t in todo], jobs)
+    for r, d, base, u, tag, where, seed in todo:
+        s, ta, tb = _score(base, u)
+        rows.append(dict(id=f"{tag}-{int(r['id'])}", dir=d, base=base, um=u, seed=seed,
+                         tracked=float(r["tracked"]), area=float(r["area_cm2"]), fa=float(r["frac_a"]), fb=float(r["frac_b"]), ts=abs(s), side="a" if s > 0 else "b", ta=ta, tb=tb,
+                         src=where))
     return sorted(rows, key=lambda r: -r["ts"])
+def _score_many(items, jobs):
+    """Fill the score memory for (base, um) items it does not hold yet, in jobs processes (a cold whole-scroll run)."""
+    from concurrent.futures import ProcessPoolExecutor
+    keys = [(_key((b + "_a.png", b + "_b.png"), u), b, u) for b, u in items]; keys = [k for k in keys if k[0] not in _TS]
+    if len(keys) < 2: return
+    with ProcessPoolExecutor(min(jobs, len(keys))) as ex:
+        out = ex.map(textscore.score, [b + "_a.png" for _, b, _ in keys], [b + "_b.png" for _, b, _ in keys], [u for *_, u in keys],
+                     chunksize=max(1, len(keys) // (8 * jobs)))
+        for (k, _, _), v in zip(keys, out): _remember(_TS, k, lambda v=v: v)
 def _check_box(box):
     z0, z1, y0, y1, x0, x1 = box
     if not (z0 < z1 and y0 < y1 and x0 < x1):                             # a swapped pair would silently keep nothing

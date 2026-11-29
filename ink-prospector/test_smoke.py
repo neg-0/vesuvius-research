@@ -258,3 +258,22 @@ def test_within_scores_only_the_patches_in_the_box(tmp_path, monkeypatch):
     here = os.path.dirname(os.path.abspath(__file__))
     r = subprocess.run([sys.executable, os.path.join(here, "prospect.py"), "rank", str(d), "--within", "400", "1000", "0", "100", "0", "100"], capture_output=True, text=True)
     assert r.returncode == 0 and "3 usable patches with seeds in the --within box (of 4)" in r.stdout, r.stdout + r.stderr
+
+
+def test_rank_jobs_scores_in_processes_with_the_same_list(tmp_path):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    rows = []
+    for i in range(12):
+        save(str(d / f"p{i:04d}_a.png"), blobs([(64, 64), (192, 192), (64, 192)][: 1 + i % 3])); save(str(d / f"p{i:04d}_b.png"), blank())
+        rows.append(f"{i}\t{100 * i}\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    (d / "scores.tsv").write_text(H + "".join(rows))
+    one = runs.patches([str(d)]); runs._TS.clear()
+    many = runs.patches([str(d)], jobs=3)
+    assert [(p["id"], p["ts"], p["ta"], p["tb"]) for p in many] == [(p["id"], p["ts"], p["ta"], p["tb"]) for p in one]
+    here = os.path.dirname(os.path.abspath(__file__)); pp = os.path.join(here, "prospect.py")
+    out = [subprocess.run([sys.executable, pp, "rank", str(d), *j], capture_output=True, text=True) for j in ([], ["--jobs", "3"])]
+    assert out[0].returncode == 0 and out[0].stdout == out[1].stdout, out[1].stdout + out[1].stderr
+    r = subprocess.run([sys.executable, pp, "rank", str(d), "--jobs", "0"], capture_output=True, text=True)
+    assert r.returncode != 0 and "1 or more" in r.stderr
