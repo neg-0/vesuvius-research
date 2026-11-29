@@ -67,9 +67,9 @@ def main():
         P = runs.patches([ab(r) for r in a.run], min_area=a.min_area); n_all = len(P)
         if a.within: P = runs.within(P, a.within)
         n_box = len(P)
-        if a.apart: P = runs.apart(P, a.apart)
+        if a.apart is not None: P = runs.apart(P, a.apart)
         print(f"{n_box} usable patches" + (f" with seeds in the --within box (of {n_all})" if a.within else "")
-              + (f", {len(P)} of them at least {a.apart:g} voxels apart" if a.apart else "") + f", {sum(p['area'] for p in P):.1f} cm2 read")
+              + (f", {len(P)} of them at least {a.apart:g} voxels apart" if a.apart is not None else "") + f", {sum(p['area'] for p in P):.1f} cm2 read")
         for i, p in enumerate(P[:a.n]): print(f"{i + 1:3d}  {p['id']:>10}  text {p['ts']:.4f} side {p['side']}  bright a/b {p['fa']:.3f}/{p['fb']:.3f}  seed z y x {p['seed'][0]} {p['seed'][1]} {p['seed'][2]}" + (f"  {p['src']}" if p.get("src") else ""))
         if a.tsv:
             runs.write_tsv(P, a.tsv, a.letters); print(f"table of {len(P)} patches: {a.tsv}")
@@ -101,5 +101,5 @@ def main():
         sys.exit(run("stitch.py", ab(a.out), *[ab(r) for r in a.run], "--top", a.top, *(["--within", *a.within] if a.within else [])))
     if a.cmd == "viewer":
         sys.path.insert(0, HERE); import runs; check_runs(runs, [ab(r) for r in a.run])
-        sys.exit(run("build_viewer.py", ab(a.out), a.title or "scan", *[ab(r) for r in a.run], "--full", a.full, "--min-area", a.min_area, *(["--within", *a.within] if a.within else []), *(["--apart", a.apart] if a.apart else []), *(["--known"] + [ab(x) if x.endswith(".tif") else x for x in a.known] if a.known else [])))
+        sys.exit(run("build_viewer.py", ab(a.out), a.title or "scan", *[ab(r) for r in a.run], "--full", a.full, "--min-area", a.min_area, *(["--within", *a.within] if a.within else []), *(["--apart", a.apart] if a.apart is not None else []), *(["--known"] + [ab(x) if x.endswith(".tif") else x for x in a.known] if a.known else [])))
 if __name__ == "__main__": main()
