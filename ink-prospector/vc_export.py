@@ -1,6 +1,6 @@
 """Hand the best Prospector hits to Volume Cartographer (VC3D and vc_grow_seg_from_seed).
 
-usage: vc_export.py <out dir> <scan or run dir>... [-n 10] [--every 5] [--m7 ZARR] [--generations 40] [--min-area CM2] [--within Z0 Z1 Y0 Y1 X0 X1]
+usage: vc_export.py <out dir> <scan or run dir>... [-n 10] [--every 5] [--m7 ZARR] [--generations 40] [--min-area CM2] [--within Z0 Z1 Y0 Y1 X0 X1] [--apart VOXELS]
 Writes, for the top N patches by text score:
   <out>/paths/<id>/            each patch as a tifxyz surface (every 5th node = VC's 20-voxel tracer step)
   <out>/prospector_hits.json   a VC3D point collection, one point per hit (x y z, on the sheet, at the patch centre)
@@ -35,12 +35,14 @@ def main(argv=None):
     ap.add_argument("out"); ap.add_argument("run", nargs="+"); ap.add_argument("-n", type=int, default=10)
     ap.add_argument("--min-area", type=float, default=0.0, help="skip patches with less than this many cm2 read (edge slivers)")
     ap.add_argument("--within", type=int, nargs=6, metavar=("Z0", "Z1", "Y0", "Y1", "X0", "X1"), help="export only patches whose seed lies in this voxel box (one lead spot of a big run)")
+    ap.add_argument("--apart", type=float, metavar="VOXELS", help="hand over a patch only if its seed is this far from every better one handed over (one per spot, as prospect.py rank --apart)")
     ap.add_argument("--every", type=int, default=5); ap.add_argument("--m7", help="surface prediction zarr for grow.sh (default: from run.json)")
     ap.add_argument("--generations", type=int, default=40)
     a = ap.parse_args(argv)
     runs.check_runs([os.path.abspath(r) for r in a.run])
     P = runs.patches([os.path.abspath(r) for r in a.run], min_area=a.min_area)
     if a.within: P = runs.within(P, a.within)
+    if a.apart: P = runs.apart(P, a.apart)                                  # before -n, so the top N are N spots
     P = P[:a.n]
     if not P: sys.exit("no usable patches" + (" with seeds in the --within box" if a.within else ""))
     m7 = a.m7 or runs.meta(P[0]["dir"]).get("m7", "")

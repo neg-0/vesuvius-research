@@ -105,7 +105,7 @@ VC3D, the Volume Cartographer GUI in [ScrollPrize/villa](https://github.com/Scro
 is where segments are traced, edited and rendered. `vc_export.py` hands the best hits to it:
 
 ```sh
-python3 vc_export.py vc-hits runs/demo -n 10        # top 10 patches by text score (--within Z0 Z1 Y0 Y1 X0 X1: one spot only)
+python3 vc_export.py vc-hits runs/demo -n 10        # top 10 patches by text score (--within Z0 Z1 Y0 Y1 X0 X1: one spot only; --apart 300: one hit per spot)
 cd vc-hits && ./grow.sh                             # needs VC's tools (e.g. ghcr.io/scrollprize/villa/volume-cartographer:edge)
 ```
 
