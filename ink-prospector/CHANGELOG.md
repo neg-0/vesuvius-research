@@ -26,6 +26,7 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 - Release notes join wrapped changelog lines, and re-running the release workflow for a version refreshes its notes (its archive stays the tagged one).
 - `viewer --within Z0 Z1 Y0 Y1 X0 X1` builds the page for one spot of a big run, as `rank --within` ranks it.
 - `vc_export.py --within Z0 Z1 Y0 Y1 X0 X1` hands only one spot of a big run to VC3D, as `rank --within` ranks it.
+- `stitch --within Z0 Z1 Y0 Y1 X0 X1` stitches only one spot of a big run (also on `stitch.py`).
 
 ## 0.1.0 (2026-11-28)
 
