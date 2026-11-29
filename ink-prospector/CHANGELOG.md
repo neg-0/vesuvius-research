@@ -7,6 +7,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- `prospect.py rank --within Z0 Z1 Y0 Y1 X0 X1` ranks only the patches whose seed lies in a voxel box, so one spot of a
+  whole-scroll run can be checked without the rest (`--tsv` and `--sheet` follow it).
 - `build_viewer.py`, `stitch.py` and `vc_export.py` run directly name a mistyped run folder ("not a scan run") instead of a
   traceback or a bare "no usable patches"; the check is one shared `runs.check_runs` that `prospect.py` uses too.
 - `textscore.py <run> <um>` reads through the same patch reader as `rank`, so it lists one-shard scans and score_tifxyz
