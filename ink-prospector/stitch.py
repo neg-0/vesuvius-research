@@ -1,12 +1,12 @@
 """Stitch patches that lie on the same sheet into one flat map.
 
-usage: stitch.py <out dir> <scan dir>... [--top N] [--within Z0 Z1 Y0 Y1 X0 X1]
+usage: stitch.py <out dir> <scan dir>... [--top N] [--within Z0 Z1 Y0 Y1 X0 X1] [--jobs N]
 Two patches are joined when their node grids overlap in 3D (nodes within 2.5 voxels). The overlap gives matching grid
 positions, an affine map between the two grids is fitted to them, and the maps are chained to the best-scoring patch
 of each group. The reads of the same physical face are then laid on one canvas (1 px per grid node, the resolution
 of the saved pNNNN_a/b.png). Writes <out>/sheetK_ink.png, sheetK_back.png and sheets.json. Only groups that contain
 one of the top N patches (default 30) are written. --within stitches only patches whose seed lies in that voxel box
-(one lead spot of a big run, as prospect.py rank --within).
+(one lead spot of a big run, as prospect.py rank --within). --jobs N scores the patches in N processes.
 """
 import sys, os, json, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -16,9 +16,10 @@ from scipy.spatial import cKDTree
 from scipy import ndimage as ndi
 args = sys.argv[1:]; top = 30
 if "--top" in args: i = args.index("--top"); top = int(args[i + 1]); del args[i:i + 2]
-box = None
+box = None; jobs = 1
+if "--jobs" in args: i = args.index("--jobs"); jobs = int(args[i + 1]); del args[i:i + 2]; runs.check_jobs(jobs)
 if "--within" in args: i = args.index("--within"); box = [int(v) for v in args[i + 1:i + 7]]; del args[i:i + 7]
-out = args[0]; runs.check_runs(args[1:]); P = runs.patches(args[1:], box=box)
+out = args[0]; runs.check_runs(args[1:]); P = runs.patches(args[1:], box=box, jobs=jobs)
 if box and not P: sys.exit("no usable patches with seeds in the --within box")
 os.makedirs(out, exist_ok=True)
 for p in P:

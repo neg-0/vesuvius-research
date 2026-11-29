@@ -46,6 +46,7 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
   before anything is written.
 - `rank --tsv FILE --letters --jobs N` runs letterscore in N processes too, with the same table (400 patches on 4 cores:
   3.2 s to 0.85 s median of 3).
+- `stitch --jobs N` scores in N processes too, with the same sheets; every command that reads a run now takes `--jobs`.
 
 ## 0.1.0 (2026-11-28)
 

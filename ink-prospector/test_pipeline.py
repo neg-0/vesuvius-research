@@ -246,6 +246,16 @@ def test_stitch_within_joins_only_the_spot(tmp_path):
     r = subprocess.run([sys.executable, os.path.join(HERE, "stitch.py"), str(tmp_path / "none"), *R, "--within", "0", "100", *box[2:]], capture_output=True, text=True)
     assert r.returncode != 0 and "with seeds in the --within box" in r.stderr and not (tmp_path / "none").exists()
 
+def test_stitch_jobs_joins_the_same_sheets(tmp_path):
+    for run, z0 in (("runA", 500), ("runB", 700)):
+        for pid in (1, 2): _fake_run(str(tmp_path / run / "shard-0"), pid, z0, [(64, 64), (64, 192), (192, 64), (192, 192)][:pid + 2])
+    R = [str(tmp_path / "runA"), str(tmp_path / "runB")]
+    for j in ("1", "3"): subprocess.check_call([sys.executable, os.path.join(HERE, "prospect.py"), "stitch", *R, "--out", str(tmp_path / f"st{j}"), "--jobs", j])
+    assert open(tmp_path / "st1" / "sheets.json").read() == open(tmp_path / "st3" / "sheets.json").read()
+    assert sorted(os.listdir(tmp_path / "st1")) == sorted(os.listdir(tmp_path / "st3"))
+    r = subprocess.run([sys.executable, os.path.join(HERE, "stitch.py"), str(tmp_path / "st0"), *R, "--jobs", "0"], capture_output=True, text=True)
+    assert r.returncode != 0 and "1 or more" in r.stderr and not (tmp_path / "st0").exists()
+
 def test_score_tifxyz_bad_crop_tile_or_scroll_stop_before_out_is_made(tmp_path):
     import score_tifxyz
     out = str(tmp_path / "out"); base = [str(tmp_path / "seg"), "--out", out, "--ct", "x.zarr"]
