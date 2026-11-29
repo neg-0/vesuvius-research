@@ -40,8 +40,7 @@ def main(argv=None):
     ap.add_argument("--generations", type=int, default=40)
     a = ap.parse_args(argv)
     runs.check_runs([os.path.abspath(r) for r in a.run])
-    P = runs.patches([os.path.abspath(r) for r in a.run], min_area=a.min_area)
-    if a.within: P = runs.within(P, a.within)
+    P = runs.patches([os.path.abspath(r) for r in a.run], min_area=a.min_area, box=a.within)
     if a.apart is not None: P = runs.apart(P, a.apart)                                  # before -n, so the top N are N spots
     P = P[:a.n]
     if not P: sys.exit("no usable patches" + (" with seeds in the --within box" if a.within else ""))

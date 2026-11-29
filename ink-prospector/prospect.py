@@ -64,8 +64,7 @@ def main():
     if a.cmd == "rank":
         sys.path.insert(0, HERE); import runs
         check_runs(runs, [ab(r) for r in a.run])
-        P = runs.patches([ab(r) for r in a.run], min_area=a.min_area); n_all = len(P)
-        if a.within: P = runs.within(P, a.within)
+        n = {}; P = runs.patches([ab(r) for r in a.run], min_area=a.min_area, box=a.within, counts=n); n_all = n["all"]
         n_box = len(P)
         if a.apart is not None: P = runs.apart(P, a.apart)
         print(f"{n_box} usable patches" + (f" with seeds in the --within box (of {n_all})" if a.within else "")
