@@ -295,6 +295,15 @@ def test_missing_or_bad_flag_values_stop_with_a_message_not_a_traceback(tmp_path
     r = py("build_viewer.py", str(tmp_path / "o5"), "t", *R, "--within", "0", "1", "0", "1", "0", "1")   # empty box: a message, not an assert
     assert r.returncode != 0 and "no usable patches" in r.stderr and "Traceback" not in r.stderr, r.stderr
 
+def test_letterscore_maps_mode_names_bad_inputs(tmp_path):
+    import letterscore
+    np.save(tmp_path / "a.npy", np.zeros((50, 50), np.float32)); np.save(tmp_path / "b.npy", np.zeros((40, 50), np.float32))
+    A, B = str(tmp_path / "a.npy"), str(tmp_path / "b.npy")
+    for argv, msg in (([A, B, "--um", "30"], "maps differ in size"), ([A, str(tmp_path / "no.npy"), "--um", "30"], "cannot read"),
+                      ([A, A, "--um", "0"], "above 0"), (["--dirs", str(tmp_path), "--um", "-5"], "above 0")):
+        with pytest.raises(SystemExit, match=msg): letterscore.main(argv)
+    letterscore.main([A, A, A, "--um", "30"])                                  # same-size maps still score
+
 def test_small_tools_print_usage_on_missing_or_bad_arguments(tmp_path):
     py = lambda *c: subprocess.run([sys.executable, os.path.join(HERE, c[0]), *c[1:]], capture_output=True, text=True)
     for c, msg in ((("judge_whole.py",), "Usage: judge_whole.py"), (("sheet_whole.py", "x"), "Usage: sheet_whole.py"),
