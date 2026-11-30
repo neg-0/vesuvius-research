@@ -162,6 +162,7 @@ def main(argv=None):
     a = ap.parse_args(argv); kw = {k: getattr(a, k) for k in DEFAULTS}; kw["min_row"] = int(kw["min_row"])
     if a.jobs < 0: sys.exit(f"--jobs {a.jobs}: give 1 or more processes, or 0 for one per CPU core")
     a.jobs = a.jobs or (os.cpu_count() or 1)
+    if a.um is not None and not a.um > 0: sys.exit(f"--um {a.um:g}: give the map pixel size in um, above 0")
     if a.dirs:
         a.dirs = find_dirs(a.dirs); rows, bad = [], []; label = dict(zip(a.dirs, names(a.dirs)))
         jobs = [(d, a.um, a.block, kw) for d in a.dirs]
@@ -179,8 +180,13 @@ def main(argv=None):
         if bad: sys.exit(f"{len(bad)} folder(s) skipped: " + " ".join(bad))
         return
     if len(a.maps) < 2 or a.um is None: sys.exit("give <prob_ink.npy> <prob_back.npy> [valid.npy] --um U, or --dirs")
-    v = np.load(a.maps[2]) if len(a.maps) > 2 else None
-    print(json.dumps(score_maps(np.load(a.maps[0]), np.load(a.maps[1]), v, a.um, **kw)))
+    M = []
+    for p in a.maps[:3]:
+        try: M.append(np.load(p))
+        except (OSError, ValueError) as e: sys.exit(f"{p}: cannot read as a .npy map ({e.__class__.__name__})")
+    if len({m.shape for m in M}) > 1:   # the faces (and valid mask) must be the same grid
+        sys.exit("maps differ in size: " + ", ".join(f"{p} {'x'.join(map(str, m.shape))}" for p, m in zip(a.maps, M)))
+    print(json.dumps(score_maps(M[0], M[1], M[2] if len(M) > 2 else None, a.um, **kw)))
 
 
 if __name__ == "__main__":

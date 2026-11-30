@@ -7,6 +7,8 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- `letterscore.py INK.npy BACK.npy [VALID.npy]` names a missing or unreadable map, and maps of different sizes, instead
+  of a numpy traceback; `--um` must be above 0 in both modes.
 - `rank --tsv` / `--sheet` check their output path before scoring: a missing folder or a `--sheet` name that is not
   an image now stops at once, instead of after a whole run has been scored. `--letters` without `--tsv` is refused
   (it was ignored).
