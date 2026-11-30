@@ -7,6 +7,10 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- Scans are now the same on every machine: the seed normal's sign (from `eigh`) depended on the numpy/LAPACK build,
+  so on some seeds faces a and b swapped and the patch came out mirrored between machines. The sign is now pinned. Patches
+  from older runs may have a and b the other way round on about half the seeds, and
+  mirrored maps can shift text scores slightly.
 - `letterscore.py INK.npy BACK.npy [VALID.npy]` names a missing or unreadable map, and maps of different sizes, instead
   of a numpy traceback; `--um` must be above 0 in both modes.
 - `rank --tsv` / `--sheet` check their output path before scoring: a missing folder or a `--sheet` name that is not

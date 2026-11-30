@@ -80,6 +80,16 @@ def test_seed_frame_snaps_to_sheet_and_none_off_sheet(tmp_path):
     assert grow.seed_frame(m7, np.array([15.0, 48.0, 48.0])) is None             # 30 vx from any sheet
 
 
+def test_seed_frame_normal_sign_does_not_depend_on_lapack(tmp_path, monkeypatch):
+    """eigh may return either sign of an eigenvector; the frame (and so faces a/b and the grid) must not change."""
+    vol, _ = sheet(); m7 = LazyVol(write_zarr(str(tmp_path / "m7.zarr"), vol))
+    a = grow.seed_frame(m7, np.array([52.0, 48.0, 48.0]))
+    eigh = np.linalg.eigh
+    monkeypatch.setattr(np.linalg, "eigh", lambda m: (lambda w, v: (w, -v))(*eigh(m)))
+    b = grow.seed_frame(m7, np.array([52.0, 48.0, 48.0]))
+    for x, y in zip(a[1:4], b[1:4]): assert np.allclose(x, y)
+
+
 def test_seed_frame_is_none_next_to_a_lone_sheet_voxel(tmp_path):
     vol = np.zeros((64, 64, 64), np.uint8); vol[40, 32, 32] = 255                # an isolated speck in the prediction
     m7 = LazyVol(write_zarr(str(tmp_path / "m7.zarr"), vol))

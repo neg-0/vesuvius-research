@@ -23,6 +23,8 @@ def seed_frame(surf, p, r=14):
     idx = idx[np.linalg.norm(idx, axis=1) <= r]
     if len(idx) < 3: return None          # a speck of sheet: too few voxels to fit a plane (np.cov of one point is NaN)
     w, v = np.linalg.eigh(np.cov(idx.T)); n = v[:, 0]
+    if n[np.argmax(np.abs(n))] < 0: n = -n   # eigh's sign depends on the LAPACK build: pin it so faces a/b and the grid's
+                                             # handedness are the same on every machine
     ez = np.array([1.0, 0, 0]); V = ez - n * (ez @ n)
     if np.linalg.norm(V) < 0.3: ez = np.array([0, 1.0, 0]); V = ez - n * (ez @ n)
     V = _unit(V); U = _unit(np.cross(V, n))
