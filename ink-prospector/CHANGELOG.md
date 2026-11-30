@@ -7,6 +7,9 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- `judge_whole.py`, `sheet_whole.py` and `textscore.py` run with missing or non-numeric arguments print their usage line
+  instead of a traceback, and a count below 1 (`sheet_whole.py RUN -3 out.png`, which took all but the last 3) is
+  refused.
 - `stitch.py` and `build_viewer.py` run with too few arguments print their usage line instead of a traceback, and a
   mistyped option (`--topp`) is named instead of being read as a run folder. `stitch.py OUT` with no run no longer
   makes an empty OUT folder.
