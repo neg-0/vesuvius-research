@@ -163,6 +163,16 @@ def check_args(args, need, doc):
     use = next((l[l.lower().index("usage:"):] for l in (doc or "").splitlines() if "usage:" in l.lower()), "")
     if odd: sys.exit(f"unknown option {odd[0]}" + (f"\n{use}" if use else ""))
     if len(args) < need: sys.exit(use or f"give {need} or more arguments")
+def check_out_file(flag, path, image=False):
+    """Stop before any scoring if an output file cannot be written: its folder is missing, or (image) PIL has no writer
+    for its extension. Otherwise a long run would be scored first and then fail with a traceback at the very end."""
+    d = os.path.dirname(os.path.abspath(path))
+    if not os.path.isdir(d): sys.exit(f"{flag} {path}: folder {d} does not exist")
+    if image:
+        from PIL import Image
+        ext = os.path.splitext(path)[1].lower()
+        if ext not in Image.registered_extensions() or Image.registered_extensions()[ext] not in Image.SAVE:
+            sys.exit(f"{flag} {path}: give an image file name (.png or .jpg)")
 def check_count(flag, n, least=1):
     """Stop on a count below least: a negative N would otherwise slice from the end of the best-first list (all but N)."""
     if n < least: sys.exit(f"{flag} {n}: give {least} or more")

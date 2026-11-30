@@ -7,6 +7,9 @@ publishes that section as the release notes (`python3 release_notes.py X.Y.Z` pr
 
 ## Unreleased
 
+- `rank --tsv` / `--sheet` check their output path before scoring: a missing folder or a `--sheet` name that is not
+  an image now stops at once, instead of after a whole run has been scored. `--letters` without `--tsv` is refused
+  (it was ignored).
 - `judge_whole.py`, `sheet_whole.py` and `textscore.py` run with missing or non-numeric arguments print their usage line
   instead of a traceback, and a count below 1 (`sheet_whole.py RUN -3 out.png`, which took all but the last 3) is
   refused.

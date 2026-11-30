@@ -282,6 +282,21 @@ def test_rank_jobs_scores_in_processes_with_the_same_list(tmp_path):
     assert runs.check_jobs(0) == (os.cpu_count() or 1) and runs.check_jobs(3) == 3
 
 
+def test_rank_output_paths_are_checked_before_scoring(tmp_path, monkeypatch):
+    import subprocess, sys
+    d = tmp_path / "scan"; d.mkdir()
+    H = "id\tseed_z\tseed_y\tseed_x\tstatus\ttracked\tarea_cm2\tfrac_a\tfrac_b\tp995_a\tp995_b\tstroke_a\tstroke_b\tsecs\n"
+    save(str(d / "p0000_a.png"), blobs([(64, 64)])); save(str(d / "p0000_b.png"), blank())
+    (d / "scores.tsv").write_text(H + "0\t0\t20\t30\tok\t0.9\t0.5\t0.1\t0.2\t1\t1\t0.01\t0.01\t5\n")
+    pp = os.path.join(os.path.dirname(os.path.abspath(__file__)), "prospect.py")
+    for extra, msg in ((["--tsv", str(tmp_path / "no" / "x.tsv")], "does not exist"), (["--sheet", str(tmp_path / "no" / "x.png")], "does not exist"),
+                       (["--sheet", str(tmp_path / "x.txt")], "image file name"), (["--letters"], "give --tsv FILE too")):
+        r = subprocess.run([sys.executable, pp, "rank", str(d), *extra], capture_output=True, text=True)
+        assert r.returncode != 0 and msg in r.stderr and "Traceback" not in r.stderr and "usable patches" not in r.stdout, (extra, r.stderr)   # before scoring
+    r = subprocess.run([sys.executable, pp, "rank", str(d), "--sheet", str(tmp_path / "s.jpg")], capture_output=True, text=True)
+    assert r.returncode == 0 and (tmp_path / "s.jpg").exists(), r.stderr
+
+
 def test_rank_letters_jobs_write_the_same_table(tmp_path):
     import subprocess, sys
     d = tmp_path / "scan"; d.mkdir()

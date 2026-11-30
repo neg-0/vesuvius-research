@@ -68,6 +68,9 @@ def main():
         sys.path.insert(0, HERE); import runs
         check_runs(runs, [ab(r) for r in a.run])
         a.jobs = runs.check_jobs(a.jobs); runs.check_count("-n", a.n, 0)
+        if a.letters and not a.tsv: sys.exit("--letters adds columns to the --tsv table: give --tsv FILE too")
+        if a.tsv: runs.check_out_file("--tsv", a.tsv)
+        if a.sheet: runs.check_out_file("--sheet", a.sheet, image=True)
         n = {}; P = runs.patches([ab(r) for r in a.run], min_area=a.min_area, box=a.within, counts=n, jobs=a.jobs); n_all = n["all"]
         n_box = len(P)
         if a.apart is not None: P = runs.apart(P, a.apart)
