@@ -160,7 +160,7 @@ def check_args(args, need, doc):
     """After the flags are taken: stop on a leftover --option (a typo would else be read as a run folder) or on fewer
     than need plain arguments, printing the usage line of the script's docstring doc."""
     odd = [a for a in args if a.startswith("--")]
-    use = next((l for l in (doc or "").splitlines() if l.startswith("usage:")), "")
+    use = next((l[l.lower().index("usage:"):] for l in (doc or "").splitlines() if "usage:" in l.lower()), "")
     if odd: sys.exit(f"unknown option {odd[0]}" + (f"\n{use}" if use else ""))
     if len(args) < need: sys.exit(use or f"give {need} or more arguments")
 def check_count(flag, n, least=1):

@@ -295,6 +295,15 @@ def test_missing_or_bad_flag_values_stop_with_a_message_not_a_traceback(tmp_path
     r = py("build_viewer.py", str(tmp_path / "o5"), "t", *R, "--within", "0", "1", "0", "1", "0", "1")   # empty box: a message, not an assert
     assert r.returncode != 0 and "no usable patches" in r.stderr and "Traceback" not in r.stderr, r.stderr
 
+def test_small_tools_print_usage_on_missing_or_bad_arguments(tmp_path):
+    py = lambda *c: subprocess.run([sys.executable, os.path.join(HERE, c[0]), *c[1:]], capture_output=True, text=True)
+    for c, msg in ((("judge_whole.py",), "Usage: judge_whole.py"), (("sheet_whole.py", "x"), "Usage: sheet_whole.py"),
+                   (("sheet_whole.py", "x", "-3", str(tmp_path / "o.png")), "give 1 or more"),     # -3 used to slice off the last 3
+                   (("sheet_whole.py", "x", "y", str(tmp_path / "o.png")), "give a number"),
+                   (("textscore.py",), "usage: textscore.py"), (("textscore.py", "r", "x"), "are numbers"), (("textscore.py", "r", "9", "-2"), "give 1 or more")):
+        r = py(*c); assert r.returncode != 0 and msg in r.stderr and "Traceback" not in r.stderr, (c, r.stderr)
+    assert not (tmp_path / "o.png").exists()
+
 def test_missing_arguments_or_unknown_options_print_usage_and_write_nothing(tmp_path):
     _fake_run(str(tmp_path / "runA" / "shard-0"), 1, 500, [(64, 64), (64, 192)]); R = [str(tmp_path / "runA")]
     py = lambda *c: subprocess.run([sys.executable, os.path.join(HERE, c[0]), *c[1:]], capture_output=True, text=True)

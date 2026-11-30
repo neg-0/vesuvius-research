@@ -54,7 +54,9 @@ if __name__ == "__main__":
     # runs.patches, as `prospect.py rank` does, so it takes one-shard scans, score_tifxyz folders and cut-off rows alike.
     import sys, os
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import runs
-    run, um = sys.argv[1].rstrip("/"), float(sys.argv[2]); n = int(sys.argv[3]) if len(sys.argv) > 3 else 20
+    runs.check_args(sys.argv[1:], 2, "usage: textscore.py <run> <um> [n] [sheet.png]")
+    try: run, um = sys.argv[1].rstrip("/"), float(sys.argv[2]); n = runs.check_count("[n]", int(sys.argv[3]) if len(sys.argv) > 3 else 20)
+    except ValueError: sys.exit("usage: textscore.py <run> <um> [n] [sheet.png]  (um and n are numbers)")
     if runs.not_runs([run]): sys.exit(f"no scores.tsv in {run} or its shard-*/ folders: not a scan run")
     P = runs.patches([run], um=um)[:n]
     for i, p in enumerate(P): print(i + 1, "%.4f %s p%d side %s  a %.4f b %.4f  seed %s %s %s" % (p["ts"], os.path.basename(p["dir"]), int(p["base"][-4:]), p["side"], p["ta"], p["tb"], *p["seed"]))

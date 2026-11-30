@@ -4,7 +4,9 @@ by eye. Prints the table it draws. A folder with no scores.tsv (in it or in shar
 import os, sys, numpy as np
 from PIL import Image
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import runs
-run, n, out = sys.argv[1].rstrip("/"), int(sys.argv[2]), sys.argv[3]
+runs.check_args(sys.argv[1:], 3, __doc__); run, out = sys.argv[1].rstrip("/"), sys.argv[3]
+try: n = runs.check_count("<n>", int(sys.argv[2]))
+except ValueError: sys.exit(f"<n>: give a number of patches (got {sys.argv[2]})")
 if runs.not_runs([run]): sys.exit(f"no scores.tsv in {run} or its shard-*/ folders: not a scan run")
 R = [c for c in runs.candidates([run])[1] if c["area"] >= 0.25]; ims = []
 for c in R[:n]:
